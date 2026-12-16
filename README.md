@@ -1,75 +1,48 @@
-# React + TypeScript + Vite
+# TVOY NOUT CRM
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Проект CRM для сервисного центра [«Твой ноут»](https://tvoy-nout.by/) в Беларуси. Цель — вести ремонт от приёмки до выдачи в двух филиалах, видеть местонахождение устройства и понимать, из чего складывается маржа каждого заказа.
 
-Currently, two official plugins are available:
+**Стадия — проектирование.** При запуске открывается демонстрационная страница Vite со счётчиком. В репозитории есть клиентская заготовка на React 19 и TypeScript, конфигурация Vite и ESLint, а также проектная документация. Интерфейс CRM, авторизация, API, база данных и инфраструктура пока отсутствуют.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Как будет устроена работа
 
-## React Compiler
+Например, сотрудник в филиале «Михалова» найдёт клиента из общей базы, примет ноутбук и зафиксирует его состояние. Для модульного ремонта он спишет деталь с местного склада. Для компонентного — оформит передачу курьеру, запишет заключение внешнего мастера и расходы. При выдаче сотрудник увидит внесённую предоплату, остаток к оплате и условия гарантии.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+| Горизонт | Запланированный результат |
+| --- | --- |
+| Первый этап | Русскоязычный каркас, переключение филиалов, две темы и таблица заказов на синтетических данных |
+| Первая рабочая версия | Заказы, клиенты и импорт HelloClient, базовый склад, услуги, платежи в BYN, настройки, показатели и отчёты, восстановление из резервной копии |
+| Дальнейшее развитие | Магазин, расширенный склад и дополнительные сценарии импорта при наличии данных |
 
-## Expanding the ESLint configuration
+HelloClient служит ориентиром для привычных рабочих сценариев и навигации. Проект предполагает собственный код, графику и фирменную палитру «Твой ноут».
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+## Локальный запуск заготовки
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+Понадобятся Git, Node.js (рекомендуется ветка 24 LTS) и npm. Для чистой копии репозитория выполните команды ниже.
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```sh
+git clone https://github.com/DmitryTengu/tvoy-nout-crm.git
+cd tvoy-nout-crm
+npm ci
+npm run dev
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+Откройте адрес из вывода Vite. Для текущей страницы сервер CRM, секреты и подключение к БД не требуются.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+| Команда | Назначение |
+| --- | --- |
+| `npm run build` | Проверка TypeScript и сборка сайта в `dist/` |
+| `npm run lint` | Статический анализ TypeScript и TSX через ESLint |
+| `npm run preview` | Локальный просмотр готовой сборки после `build` |
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+Отдельной команды автоматических тестов пока нет.
 
-```
+## Документация
+
+- [Требования и границы первой версии](docs/REQUIREMENTS.md) · [Этапы и критерии готовности](docs/ROADMAP.md)
+- [Процессы сервисного центра](docs/BUSINESS_LOGIC.md) · [Интерфейс и доступность](docs/DESIGN.md)
+- [Архитектура](docs/ARCHITECTURE.md) · [Модель данных](docs/DATABASE.md)
+- [Безопасность](docs/SECURITY.md) · [Резервирование и восстановление](docs/BACKUP.md)
+- [Правила для агентов](AGENTS.md) · [История изменений](CHANGELOG.md)
+
+Публичный репозиторий предназначен для портфолио. В примерах, тестах, снимках экрана и обсуждениях допустимы только синтетические данные. Не прикладывайте выгрузки HelloClient, реальные контакты, финансовые сведения, ключи или рабочие конфигурации.
