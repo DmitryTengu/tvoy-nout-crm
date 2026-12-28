@@ -1,3 +1,4 @@
+import type { OrderCommand, OrderDetailsData } from './details/types.ts'
 import type { Branch } from '../branches/branches.ts'
 import type { clientTypes, documents, orderTypes, paymentMethods } from './demo/catalogs.ts'
 
@@ -65,10 +66,10 @@ export interface Intake extends Contact, Equipment {
   task: string
   transfer: string
   prints: (typeof documents[number])[]
-  attachments: string[]
+  attachments: File[]
 }
 
-export interface Order extends Intake {
+export interface Order extends Intake, OrderDetailsData {
   id: number
   clientId: number
   deviceId: number
@@ -88,5 +89,6 @@ export interface Order extends Intake {
 export interface OrderSource {
   list(): Promise<Order[]>
   create(data: Intake, request?: symbol): Promise<Order>
+  apply(id: number, command: OrderCommand): Promise<Order>
   changeStatus(id: number, status: Status): Promise<Order>
 }

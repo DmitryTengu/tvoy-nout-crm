@@ -6,7 +6,10 @@ import { Dialog } from '../shared/Dialog'
 import { Popover } from '../shared/Popover'
 import { usePreference } from '../shared/preferences'
 import { IntakeForm } from './intake/IntakeForm'
-import { FilterDialog, DetailsDialog } from './Dialogs'
+import { canViewFinance } from '../app/user'
+import { useOrderRoute } from './details/useOrderRoute'
+import { OrderDetails } from './details/OrderDetails'
+import { FilterDialog } from './Dialogs'
 import type { OrderSource, Order, Intake, Status } from './model'
 import { emptyFilters, filterOrders, sortOrders, tabs, inTab, type Tab } from './query'
 import { OrderTable } from './table/OrderTable'
@@ -21,7 +24,7 @@ interface Props {
   setBranch: (value: BranchFilter) => void
 }
 
-type Panel = 'filters' | 'columns' | 'create' | 'sort' | number | null
+type Panel = 'filters' | 'columns' | 'create' | 'sort' | null
 
 const densities = ['Компактная', 'Обычная', 'Комфортная'] as const
 const shortLabels: Record<Tab, string> = {
@@ -117,7 +120,8 @@ export function Orders({ source, branch, setBranch }: Props) {
   }, [notice, hiddenId])
   useEffect(() => { viewport.current?.scrollTo({ top: 0 }) }, [page, size, tab, filters, search, branch, sort])
 
-  const selected = orders.find(item => item.id === panel)
+  const route = useOrderRoute()
+  const selected = orders.find(item => item.id === route.id)
   const filtered = filterOrders(orders, branch, filters, search)
   const inView = sortOrders(filtered.filter(order => inTab(order, tab, now)), sort)
   const current = Math.min(page, Math.ceil(inView.length / size) || 1)
@@ -175,7 +179,8 @@ export function Orders({ source, branch, setBranch }: Props) {
         requestAnimationFrame(() => viewport.current?.querySelector('[data-order="' + order.id + '"]')
           ?.scrollIntoView({ block: 'nearest' }))
       }
-      setPanel(open ? order.id : null)
+      setPanel(null)
+      if (open) route.open(order.id)
       setHiddenId(!open && !visible ? order.id : null)
       setNotice({ id: order.id, message: 'Создан заказ № ' + order.id })
     } catch {
@@ -227,7 +232,7 @@ export function Orders({ source, branch, setBranch }: Props) {
           <SearchX size={34} /><h2>{orders.length ? 'Заказы не найдены' : 'Заказов пока нет'}</h2>
           {orders.length > 0 && <button className="control" onClick={() => clear()}>Сбросить фильтры</button>}
         </div> : <OrderTable mobile={mobile} rows={rows} columns={columns} sort={sort} now={now}
-          pending={pending} onStatus={changeStatus} open={setPanel} onSort={changeSort}
+          pending={pending} onStatus={changeStatus} open={route.open} onSort={changeSort}
           onResize={(key, width) => setColumns(prev => prev.map(col => col.key === key ? { ...col, width } : col))} />}
     </div>
 
@@ -237,7 +242,7 @@ export function Orders({ source, branch, setBranch }: Props) {
       <Plus /> Заказ
     </button>
     <div role="status" className="toast">{notice?.message}{hiddenId && <>
-      <button onClick={() => { setPanel(hiddenId); setHiddenId(null); setNotice(null) }}>Открыть заказ</button>
+      <button onClick={() => { route.open(hiddenId); setHiddenId(null); setNotice(null) }}>Открыть заказ</button>
       <button aria-label="Скрыть уведомление" onClick={() => { setHiddenId(null); setNotice(null) }}><X /></button>
     </>}</div>
     {error && !panel && <div role="alert" className="toast">{error}<button className="icon" aria-label="Закрыть" onClick={close}><X /></button></div>}
@@ -247,7 +252,16 @@ export function Orders({ source, branch, setBranch }: Props) {
       }} />}
     {panel === 'columns' && <ColumnSettings onClose={close} columns={columns} save={saveColumns} />}
     {panel === 'create' && <IntakeForm orders={orders} now={now} branch={branch} onClose={close} submit={create} pending={pending} error={error} />}
-    {selected && <DetailsDialog order={selected} notice={notice?.id === selected.id ? notice.message : ''} onClose={close} change={changeStatus} pending={pending} error={error} />}
+    {selected && <OrderDetails key={selected.id} order={selected} close={route.close} canViewFinance={canViewFinance}
+      notice={notice?.id === selected.id ? notice.message : ''} send={async command => {
+        const updated = await source.apply(selected.id, command)
+        setOrders(prev => prev.map(item => item.id === updated.id ? updated : item))
+        return true
+      }} />}
+    {load === 'ready' && route.id !== null && !selected && <Dialog title="Заказ не найден" onClose={route.close}>
+      <div className="dialog-body">Заказа № {route.id} нет в этой демосессии.</div>
+      <footer><button className="control" onClick={route.close}>К списку заказов</button></footer>
+    </Dialog>}
     {panel === 'sort' && <Dialog title="Сортировка" onClose={close}>
       <div className="dialog-body sort-options">
         {keys.map(key => <button key={key} onClick={() => changeSort(key)}>

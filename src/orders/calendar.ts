@@ -36,3 +36,12 @@ export function interval(from: number, to: number, branch: Branch) {
   }
   return { calendar, working }
 }
+
+// Гарантия отсчитывается от местной даты выдачи, с ограничением по последнему дню месяца.
+export function warrantyEnd(issued: number, months: number) {
+  const local = new Date(calendarDay(issued))
+  const day = local.getUTCDate()
+  local.setUTCMonth(local.getUTCMonth() + months + 1, 0)
+  local.setUTCDate(Math.min(day, local.getUTCDate()))
+  return local.toISOString().slice(0, 10).split('-').reverse().join('.')
+}

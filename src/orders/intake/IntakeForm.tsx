@@ -125,15 +125,16 @@ export function IntakeForm({ orders, branch, now, submit, onClose, pending, erro
     </Dialog>}
     {panel === 'files' && <Dialog title="Вложения" onClose={() => setPanel(null)}>
       <div className="dialog-body attachment-list">
-        <p>Выберите тестовые файлы. В заказе останутся только их названия до перезагрузки. Содержимое не загружается.</p>
+        <p>Выберите тестовые файлы. Файлы доступны только в этой вкладке до перезагрузки. На сервер они не отправляются.</p>
         <input aria-label="Выбрать файлы" type="file" multiple onChange={e => {
-          const names = Array.from(e.target.files ?? [], file => file.name)
-          update({ attachments: [...new Set([...data.attachments, ...names])] })
+          const files = Array.from(e.target.files ?? [])
+          const unique = new Map([...data.attachments, ...files].map(file => [file.name, file]))
+          update({ attachments: [...unique.values()] })
           e.target.value = ''
         }} />
-        {data.attachments.map(name => <div key={name}>{name}
-          <button type="button" className="icon" aria-label={'Убрать ' + name}
-            onClick={() => update({ attachments: data.attachments.filter(item => item !== name) })}><X /></button>
+        {data.attachments.map((file, i) => <div key={i}>{file.name}
+          <button type="button" className="icon" aria-label={'Убрать ' + file.name}
+            onClick={() => update({ attachments: data.attachments.filter(item => item !== file) })}><X /></button>
         </div>)}
       </div>
       <footer><button className="primary" onClick={() => setPanel(null)}>Готово</button></footer>

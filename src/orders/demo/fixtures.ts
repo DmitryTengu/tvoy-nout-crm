@@ -1,3 +1,4 @@
+import { demoDetails } from './details.ts'
 import { branches } from '../../branches/branches.ts'
 import type { Order, Status } from '../model.ts'
 import { standardDeadline } from '../calendar.ts'
@@ -49,8 +50,7 @@ export function fixtures(now: number): Order[] {
     const customDeadline = i === 36 || i === 51 ? standardDeadline(created + 3 * 24 * hour, branch) : null
     const reason = customDeadline ? 'Согласовано продление' : ''
     const total = ['Отказ от ремонта', 'Без ремонта'].includes(status) ? 0 : amounts[i % amounts.length]
-    const cost = Math.round(total * (external ? 60 : 35) / 100)
-    return {
+    return demoDetails({
       id, created, updated, customDeadline, reason, ...deadlines(created, { branch, customDeadline, reason }),
       branch, status, device, brand, model, issue, master, location, withMaster,
       ...demoClient(i), deviceId, kind: warranty ? 'Гарантийный' : 'Платный', originalId, previousId: originalId,
@@ -62,7 +62,7 @@ export function fixtures(now: number): Order[] {
       appearance: ['Без повреждений', 'Царапины на корпусе', 'Следы использования'][i % 3],
       serial: device === 'Смартфон' ? '00000000000' + deviceId : 'DEMO-' + deviceId,
       accessories: i % 2 ? 'Без аксессуаров' : 'Кабель питания',
-      total, cost, margin: total - cost, debt: issued ? 0 : Math.max(0, total - i % 3 * 1500),
-    }
+      total,
+    })
   })
 }
