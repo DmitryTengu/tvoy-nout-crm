@@ -1,8 +1,10 @@
-import { useState, type FormEvent } from 'react'
-import { branches, allBranches, branchOptions, type Branch, type BranchFilter } from '../branches/branches'
+import { useState } from 'react'
+import { branchOptions, type BranchFilter } from '../branches/branches'
+import { exact } from './deadline'
+import { PrintPreview } from './intake/PrintBlock'
 import { Dialog } from '../shared/Dialog'
 import { date, time, money } from '../shared/format'
-import { repairs, statuses, type Intake, type Order, type Repair, type Status } from './model'
+import { repairs, statuses, type Order, type Repair, type Status } from './model'
 import type { Filters } from './query'
 import { StatusSelect } from './table/StatusSelect'
 import { fields, keys, isMoney, type Field } from './table/columns'
@@ -50,57 +52,6 @@ export function FilterDialog({ filters, branch, onClose, apply, reset }: Close &
   </Dialog>
 }
 
-export function CreateDialog({ branch, onClose, submit, pending, error }: Close & {
-  branch: BranchFilter
-  submit: (value: Intake) => void
-  pending: boolean
-  error: string
-}) {
-  function create(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const form = new FormData(event.currentTarget)
-    const field = (name: string) => String(form.get(name)).trim()
-    submit({
-      client: field('client'), branch: field('branch') as Branch, repair: field('repair') as Repair,
-      phone: field('phone'), device: field('device'), brand: field('brand'), model: field('model'), issue: field('issue'),
-    })
-  }
-  return <Dialog title="Новый заказ" onClose={onClose}>
-    <form onSubmit={create} autoComplete="off">
-      <div className="dialog-body form-grid">
-        <p className="full">Демо · Используйте вымышленные данные. Заказ исчезнет при перезагрузке страницы.</p>
-        <label>Филиал
-          <select name="branch" defaultValue={branch === allBranches ? '' : branch} required>
-            <option value="" disabled>Выберите филиал</option>
-            {branches.map(place => <option key={place}>{place}</option>)}
-          </select>
-        </label>
-        <label>Тип ремонта<select name="repair">
-          {repairs.map(type => <option key={type}>{type}</option>)}
-        </select></label>
-        <label>Клиент<input data-focus required name="client" placeholder="Имя клиента" maxLength={70} pattern=".*\S.*" /></label>
-        <label>Телефон (демо)<input readOnly name="phone" value="+375 (00) 000-00-00" /></label>
-        <label className="full">Тип устройства
-          <select name="device">
-            {['Ноутбук', 'Смартфон', 'Компьютер', 'Планшет', 'Монитор', 'Телевизор', 'Другое'].map(type =>
-              <option key={type}>{type}</option>)}
-          </select>
-        </label>
-        <label>Бренд<input required pattern=".*\S.*" name="brand" maxLength={40} placeholder="Lenovo" /></label>
-        <label>Модель<input required pattern=".*\S.*" name="model" maxLength={70} placeholder="IdeaPad 5" /></label>
-        <label className="full">Причина обращения
-          <input required pattern=".*\S.*" name="issue" maxLength={240} placeholder="Опишите неисправность" />
-        </label>
-        {error && <span className="full late" role="alert">{error}</span>}
-      </div>
-      <footer>
-        <button className="control" type="button" onClick={onClose}>Отмена</button>
-        <button className="primary" disabled={pending}>Создать заказ</button>
-      </footer>
-    </form>
-  </Dialog>
-}
-
 function detail(order: Order, key: Field) {
   if (key === 'deadline' || key === 'updated') return date(order[key]) + ' · ' + time(order[key])
   if (key === 'client') return order.client + ' · ' + order.phone
@@ -111,23 +62,48 @@ function detail(order: Order, key: Field) {
   return order[key] || '—'
 }
 
-export function DetailsDialog({ order, onClose, pending, change, error }: Close & {
+export function DetailsDialog({ order, notice, onClose, pending, change, error }: Close & {
   order: Order
+  notice: string
   change: (id: number, status: Status) => void
   pending: boolean
   error: string
 }) {
+  const [preview, setPreview] = useState(false)
+  const extra = {
+    'Тип заказа': order.kind + (order.originalId ? ' · по заказу № ' + order.originalId : ''),
+    'Предыдущий заказ': order.previousId && order.previousId !== order.originalId ? '№ ' + order.previousId : '',
+    'Тип клиента': order.clientType, 'УНП': order.unp, 'Контактное лицо': order.contact,
+    'Юридический адрес': order.legalAddress, 'Реквизиты': order.requisites,
+    'Другой телефон': order.extraPhone, 'Почта': order.email, 'Адрес': order.address,
+    'Откуда узнал': order.referral, 'Комментарий': order.comment,
+    'Предоплата': order.advance ? money(order.advance) + ' BYN · ' + order.payment : '',
+    'Оценка': order.estimate != null ? money(order.estimate) + ' BYN' : '',
+    'Заметки': order.notes, 'Для клиента': order.message, 'Задача мастеру': order.task,
+    'Передаваемая комплектация': order.transfer, 'Вложения (имена)': order.attachments.join(', '),
+  }
   return <Dialog title={'Заказ № ' + order.id} variant="details" onClose={onClose}>
     <div className="dialog-body">
+      {notice && <p className="saved-order" role="status">{notice}</p>}
       <div className="summary">
         <span>Принят {date(order.created)} в {time(order.created)}</span>
         <StatusSelect order={order} change={change} pending={pending} />
       </div>
       {error && <p className="late" role="alert">{error}</p>}
-      <h3>{order.device} · {order.brand} {order.model}</h3>
+      <h3>{[order.device, [order.brand, order.model].filter(Boolean).join(' ')].filter(Boolean).join(' · ')}</h3>
       <dl>{keys.filter(key => key !== 'id' && key !== 'status').map(key => (
         <div key={key}><dt>{fields[key][0]}</dt><dd>{detail(order, key)}</dd></div>
       ))}</dl>
+      <h3>Приёмка</h3>
+      <dl>{Object.entries(extra).map(([label, value]) => value &&
+        <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+      {order.history.length > 0 && <h3>История срока</h3>}
+      {order.history.map(event => <p key={event.at}>{exact(event.at)} · {event.by}<br />
+        {exact(event.from)} → {exact(event.to)} {event.reason && '· ' + event.reason}</p>)}
+      {order.prints.length > 0 && <button className="text-button" onClick={() => setPreview(true)}>
+        Предпросмотр документов ({order.prints.length})
+      </button>}
+      {preview && <PrintPreview data={order} onClose={() => setPreview(false)} />}
     </div>
   </Dialog>
 }

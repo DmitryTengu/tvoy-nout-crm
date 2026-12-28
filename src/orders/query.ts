@@ -3,7 +3,7 @@ import { dateKey, phoneDigits } from '../shared/format.ts'
 import type { Order, Repair, Status } from './model.ts'
 import type { Sort } from './table/columns.ts'
 
-export const tabs = ['Все заказы', 'В работе', 'Готовы к выдаче', 'Просрочены', 'Закрытые'] as const
+export const tabs = ['Все заказы', 'В работе', 'У мастера', 'Ожидают запчасти', 'Готовы к выдаче', 'Просрочены', 'Закрытые'] as const
 export type Tab = typeof tabs[number]
 export interface Filters {
   status: Status | ''
@@ -37,13 +37,15 @@ export function filterOrders(orders: Order[], branch: BranchFilter, filters: Fil
 }
 
 export const closed = (order: Order) => order.status === 'Выдан'
-const inProgress = (order: Order) =>
+export const inProgress = (order: Order) =>
   !closed(order) && !['Готов к выдаче', 'Без ремонта', 'Отказ от ремонта'].includes(order.status)
 export const overdue = (order: Order, now: number) => inProgress(order) && order.deadline < now
 
 export function inTab(order: Order, tab: Tab, now: number) {
   switch (tab) {
     case 'В работе': return inProgress(order)
+    case 'У мастера': return order.withMaster
+    case 'Ожидают запчасти': return order.status === 'Ожидает запчасть'
     case 'Готовы к выдаче': return order.status === 'Готов к выдаче'
     case 'Просрочены': return overdue(order, now)
     case 'Закрытые': return closed(order)

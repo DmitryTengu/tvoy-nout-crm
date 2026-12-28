@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowDownUp, ChevronDown, Columns3, Funnel, Plus, RotateCcw, Search, SearchX, X } from 'lucide-react'
+import { ArrowDownUp, ChevronDown, Columns3, Rows3, Check, Funnel, Plus, RotateCcw, Search, SearchX, X } from 'lucide-react'
 import { allBranches, type BranchFilter } from '../branches/branches'
-import { useMobile } from '../shared/useMobile'
+import { useCompactTabs, useMobile } from '../shared/useMobile'
 import { Dialog } from '../shared/Dialog'
 import { Popover } from '../shared/Popover'
 import { usePreference } from '../shared/preferences'
-import { FilterDialog, CreateDialog, DetailsDialog } from './Dialogs'
+import { IntakeForm } from './intake/IntakeForm'
+import { FilterDialog, DetailsDialog } from './Dialogs'
 import type { OrderSource, Order, Intake, Status } from './model'
 import { emptyFilters, filterOrders, sortOrders, tabs, inTab, type Tab } from './query'
 import { OrderTable } from './table/OrderTable'
@@ -22,23 +23,25 @@ interface Props {
 
 type Panel = 'filters' | 'columns' | 'create' | 'sort' | number | null
 
+const densities = ['Компактная', 'Обычная', 'Комфортная'] as const
 const shortLabels: Record<Tab, string> = {
   'Все заказы': 'Все', 'В работе': 'В работе', 'Готовы к выдаче': 'Готовы',
-  'Просрочены': 'Просрочены', 'Закрытые': 'Закрытые',
+  'У мастера': 'У мастера', 'Ожидают запчасти': 'Запчасти', 'Просрочены': 'Просрочены', 'Закрытые': 'Закрытые',
 }
 
 function QuickTabs({ tab, select, orders, now, mobile }: {
   tab: Tab; select: (name: Tab) => void; orders: Order[]; now: number; mobile: boolean
 }) {
-  const third = tabs.indexOf(tab) < 2 ? tabs[2] : tab
-  const visible = mobile ? [tabs[0], tabs[1], third] : tabs
+  const compact = useCompactTabs()
+  const third = tabs.indexOf(tab) < 2 ? tabs[4] : tab
+  const visible = compact ? [tabs[0], tabs[1], third] : tabs
   const count = (name: Tab) => orders.filter(order => inTab(order, name, now)).length
   return <div className="tabs">
     {visible.map(name => <button key={name} aria-pressed={name === tab} className={name === 'Просрочены' ? 'urgent' : ''}
       onClick={() => select(name)}>
       {mobile ? shortLabels[name] : name}<span>{count(name)}</span>
     </button>)}
-    {mobile && <Popover label="Все вкладки" buttonClass="icon" trigger={<ChevronDown />}>
+    {compact && <Popover label="Все вкладки" buttonClass="icon" trigger={<ChevronDown />}>
       {tabs.map(name => <button key={name} onClick={() => select(name)}>
         {name}<span>{count(name)}</span>
       </button>)}
@@ -53,7 +56,10 @@ export function Orders({ source, branch, setBranch }: Props) {
   const [attempt, setAttempt] = useState(0)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
-  const [notice, setNotice] = useState('')
+  const [notice, setNotice] = useState<{ id: number; message: string } | null>(null)
+  const [hiddenId, setHiddenId] = useState<number | null>(null)
+  const [density, setDensity] = usePreference<typeof densities[number]>('density', 'Обычная',
+    value => densities.find(item => item === value) ?? 'Обычная')
   const [now, setNow] = useState(Date.now)
   const [panel, setPanel] = useState<Panel>(null)
   const [tab, setTab] = useState<Tab>('Все заказы')
@@ -79,7 +85,18 @@ export function Orders({ source, branch, setBranch }: Props) {
   }, [source, attempt])
 
   useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 60000)
+    let timer: number
+    function refresh() {
+      const current = Date.now()
+      setNow(current)
+      scheduleTick(current)
+    }
+    function scheduleTick(current: number) {
+      window.clearTimeout(timer)
+      timer = window.setTimeout(refresh, 60001 - current % 60000)
+    }
+    scheduleTick(Date.now())
+    document.addEventListener('visibilitychange', refresh)
     function shortcut(e: KeyboardEvent) {
       if (e.key === '/' && !document.querySelector('dialog[open]') && e.target !== input.current) {
         e.preventDefault()
@@ -87,13 +104,17 @@ export function Orders({ source, branch, setBranch }: Props) {
       }
     }
     window.addEventListener('keydown', shortcut)
-    return () => { clearInterval(timer); window.removeEventListener('keydown', shortcut) }
+    return () => {
+      clearTimeout(timer)
+      document.removeEventListener('visibilitychange', refresh)
+      window.removeEventListener('keydown', shortcut)
+    }
   }, [])
   useEffect(() => {
-    if (!notice) return
-    const timer = setTimeout(() => setNotice(''), 2600)
+    if (!notice || hiddenId) return
+    const timer = setTimeout(() => setNotice(null), 2600)
     return () => clearTimeout(timer)
-  }, [notice])
+  }, [notice, hiddenId])
   useEffect(() => { viewport.current?.scrollTo({ top: 0 }) }, [page, size, tab, filters, search, branch, sort])
 
   const selected = orders.find(item => item.id === panel)
@@ -119,7 +140,7 @@ export function Orders({ source, branch, setBranch }: Props) {
   function saveColumns(next: typeof columns, reset: boolean) {
     setColumns(next)
     if (reset || !next.some(item => item.visible && item.key === sort.key)) setSort(defaultSort)
-    if (reset) { setSize(20); setPage(1) }
+    if (reset) { setSize(20); setPage(1); setDensity('Обычная') }
     viewport.current?.scrollTo({ left: 0 })
     setPanel(null)
   }
@@ -135,21 +156,28 @@ export function Orders({ source, branch, setBranch }: Props) {
     try {
       const updated = await source.changeStatus(id, status)
       setOrders(prev => prev.map(item => item.id === id ? updated : item))
-      setNotice('Заказ № ' + id + ' · ' + status)
+      setHiddenId(null)
+      setNotice({ id, message: 'Заказ № ' + id + ' · ' + status })
     } catch {
       setError('Не удалось изменить статус. Попробуйте ещё раз.')
     } finally { setPending(false) }
   }
-  async function create(data: Intake) {
+  async function create(data: Intake, open: boolean, request: symbol) {
     setPending(true)
     setError('')
     try {
-      const order = await source.create(data)
+      const order = await source.create(data, request)
       setOrders(prev => [order, ...prev])
-      clear(branch === allBranches ? allBranches : order.branch)
-      setSort(defaultSort)
-      viewport.current?.scrollTo(0, 0)
-      setNotice('Создан заказ № ' + order.id)
+      const visible = filterOrders([order], branch, filters, search).length && inTab(order, tab, now)
+      if (visible) {
+        const index = sortOrders([order, ...inView], sort).findIndex(item => item.id === order.id)
+        setPage(Math.floor(index / size) + 1)
+        requestAnimationFrame(() => viewport.current?.querySelector('[data-order="' + order.id + '"]')
+          ?.scrollIntoView({ block: 'nearest' }))
+      }
+      setPanel(open ? order.id : null)
+      setHiddenId(!open && !visible ? order.id : null)
+      setNotice({ id: order.id, message: 'Создан заказ № ' + order.id })
     } catch {
       setError('Не удалось создать заказ. Проверьте данные и повторите попытку.')
     } finally { setPending(false) }
@@ -181,11 +209,17 @@ export function Orders({ source, branch, setBranch }: Props) {
         <button onClick={() => saveColumns(defaults, true)}><RotateCcw />Сбросить таблицу</button>
       </Popover>
       {(filterCount > 0 || search) && <button className="text-button clear" onClick={() => clear()}>Сбросить</button>}
+      {!mobile && <Popover label="Плотность строк" buttonClass="control density-button"
+        trigger={<><Rows3 /><span>{density}</span><ChevronDown className="chevron" /></>}>
+        {densities.map(item => <button key={item} aria-pressed={item === density} onClick={() => setDensity(item)}>
+          {item}{item === density && <Check />}
+        </button>)}
+      </Popover>}
       <button className="control columns-button" aria-label="Столбцы" title="Настройка столбцов"
         onClick={() => setPanel('columns')}><Columns3 /><span>Столбцы</span></button>
     </div>
 
-    <div ref={viewport} style={{ scrollPaddingLeft: mobile ? 0 : columns[0].width + 4 }} className="viewport" tabIndex={0} aria-label="Область прокрутки заказов">
+    <div ref={viewport} data-density={density} style={{ scrollPaddingLeft: mobile ? 0 : columns[0].width + 4 }} className="viewport" tabIndex={0} aria-label="Область прокрутки заказов">
       {load === 'loading' ? <div className="placeholder" role="status">Загрузка заказов…</div>
         : load === 'failed' ? <div className="placeholder" role="alert">Не удалось загрузить заказы
           <button className="control" onClick={() => { setLoad('loading'); setAttempt(attempt + 1) }}>Повторить</button></div>
@@ -202,15 +236,18 @@ export function Orders({ source, branch, setBranch }: Props) {
     <button className="primary create" onClick={() => setPanel('create')} disabled={load !== 'ready'}>
       <Plus /> Заказ
     </button>
-    <div role="status" className="toast">{notice}</div>
+    <div role="status" className="toast">{notice?.message}{hiddenId && <>
+      <button onClick={() => { setPanel(hiddenId); setHiddenId(null); setNotice(null) }}>Открыть заказ</button>
+      <button aria-label="Скрыть уведомление" onClick={() => { setHiddenId(null); setNotice(null) }}><X /></button>
+    </>}</div>
     {error && !panel && <div role="alert" className="toast">{error}<button className="icon" aria-label="Закрыть" onClick={close}><X /></button></div>}
     {panel === 'filters' && <FilterDialog filters={filters} branch={branch} onClose={close}
       reset={() => clear()} apply={(next, place) => {
         setFilters(next); setBranch(place); setPage(1, place); close()
       }} />}
     {panel === 'columns' && <ColumnSettings onClose={close} columns={columns} save={saveColumns} />}
-    {panel === 'create' && <CreateDialog branch={branch} onClose={close} submit={create} pending={pending} error={error} />}
-    {selected && <DetailsDialog order={selected} onClose={close} change={changeStatus} pending={pending} error={error} />}
+    {panel === 'create' && <IntakeForm orders={orders} now={now} branch={branch} onClose={close} submit={create} pending={pending} error={error} />}
+    {selected && <DetailsDialog order={selected} notice={notice?.id === selected.id ? notice.message : ''} onClose={close} change={changeStatus} pending={pending} error={error} />}
     {panel === 'sort' && <Dialog title="Сортировка" onClose={close}>
       <div className="dialog-body sort-options">
         {keys.map(key => <button key={key} onClick={() => changeSort(key)}>
