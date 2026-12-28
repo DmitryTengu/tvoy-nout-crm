@@ -24,7 +24,7 @@ export function createOrder(data: Intake, orders: Order[], id: number, created: 
   }
   const details = initialDetails(created, data.manager || currentUser, data.technician, currentUser)
   if (data.attachments?.length) details.activity.unshift({
-    at: created, by: currentUser, kind: 'file', text: 'Приняты файлы · ' + data.attachments.map(file => file.name).join(', '),
+    at: created, by: currentUser, kind: 'file', text: 'Вложения при приёмке', files: data.attachments,
   })
   return {
     ...data, id, created, updated: created, ...deadlines(created, data),

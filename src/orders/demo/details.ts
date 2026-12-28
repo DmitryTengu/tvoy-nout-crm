@@ -37,18 +37,19 @@ export function demoDetails(seed: Seed): Order {
     order.partOnly = withMaster && seed.location.startsWith('Плата')
     order.transfer = order.partOnly ? 'Плата' : seed.device
     order.task = 'Диагностика цепей питания'
+    order.agreedPrice = status === 'Ожидает согласования' ? null : total
     order.preliminary = 3500
     order.sentAt = stamp(.55)
     order.movement = withMaster ? 'Получено мастером' : status === 'Проверка' ? 'Получено в сервисе' : 'Передано курьеру'
-    order.activity.unshift({ at: stamp(.55), by: manager, text: 'Передано курьеру · ' + order.transfer, kind: 'move' })
+    order.activity.unshift({ at: stamp(.55), by: manager, text: 'Передано курьеру · ' + order.transfer, kind: 'move', step: 'Передано курьеру' })
     if (withMaster || status === 'Проверка') order.activity.unshift({
-      at: stamp(.65), by: manager, text: 'Получено мастером · ' + master + ' · ' + order.transfer, kind: 'move',
+      at: stamp(.65), by: manager, text: 'Получено мастером · ' + master + ' · ' + order.transfer, kind: 'move', step: 'Получено мастером',
     })
     if (status === 'Проверка') {
       order.returnedAt = stamp(.8)
       order.finalCost = 3000
       order.result = 'Восстановлено питание'
-      order.activity.unshift({ at: stamp(.8), by: manager, text: 'Получено в сервисе', kind: 'move' })
+      order.activity.unshift({ at: stamp(.8), by: manager, text: 'Получено в сервисе', kind: 'move', step: 'Получено в сервисе' })
     }
   }
   if (status === 'Выдан') {
@@ -57,7 +58,7 @@ export function demoDetails(seed: Seed): Order {
   }
   if (id === 1584) {
     order.diagnosis = 'Повреждён разъём питания'
-    order.activity.unshift({ at: stamp(.85), by: technician, text: 'Зарядка проверена. Клиент заберёт завтра.', kind: 'comment' })
+    order.activity.unshift({ at: stamp(.85), by: technician, text: 'Зарядка проверена. Клиент заберёт завтра.', kind: 'comment', commentId: 1 })
   }
   if (status !== 'Новый') order.activity.unshift({ at: updated, by: manager, text: 'Изменён статус', status })
   return recalculate(order)

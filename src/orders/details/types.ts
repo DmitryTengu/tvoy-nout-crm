@@ -27,24 +27,31 @@ export interface ComponentData {
   returnedAt: number | null
   partOnly: boolean
   masterDiagnosis: string
+  agreedPrice: number | null
   preliminary: number | null
   finalCost: number | null
   result: string
   masterWarranty: string
   masterComment: string
 }
-export interface Activity {
+export type EventDetails =
+  | { kind: 'comment'; commentId: number }
+  | { kind: 'file'; files: File[] }
+  | { kind: 'move'; step?: Move }
+  | { kind?: 'item' | 'money' | 'payment' | 'deadline' }
+
+export type Activity = EventDetails & {
   at: number
   by: string
   text: string
   status?: Status
-  kind?: 'comment' | 'file' | 'money' | 'move' | 'item'
 }
 export interface OrderDetailsData extends ComponentData {
   acceptedBy: string
   items: Item[]
   payments: Payment[]
   activity: Activity[]
+  pinnedCommentId: number | null
   diagnosis: string
   closedAt: number | null
   movement: Move | null
@@ -60,6 +67,7 @@ export type ComponentEdit = ComponentData & Pick<Intake, 'master' | 'task' | 'tr
 export type OrderCommand =
   | { type: 'status'; status: Status }
   | { type: 'comment'; text: string }
+  | { type: 'pin'; commentId: number | null }
   | { type: 'files'; files: File[] }
   | { type: 'item'; item: Item }
   | { type: 'remove'; id: number }

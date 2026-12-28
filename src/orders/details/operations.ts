@@ -4,7 +4,7 @@ import { money } from '../../shared/format.ts'
 import { statuses, type Order } from '../model.ts'
 import { closed } from '../query.ts'
 import { amount, checkPayment, finance, lineTotal, recalculate } from './finance.ts'
-import { moves, type Activity, type Move, type OrderCommand } from './types.ts'
+import { moves, type EventDetails, type Move, type OrderCommand } from './types.ts'
 
 export function movementLocation(order: Order, step: Move) {
   if (step === 'Получено в сервисе') return order.branch
@@ -15,8 +15,8 @@ export function movementLocation(order: Order, step: Move) {
 export function applyCommand(order: Order, command: OrderCommand, at: number): Order {
   if (closed(order) && command.type !== 'comment') throw new Error('Выданный заказ доступен только для просмотра и комментариев')
   let updated = { ...order, updated: at }
-  const record = (text: string, kind?: Activity['kind'], status?: Order['status']) => {
-    updated.activity = [{ text, at, by: currentUser, kind, status }, ...updated.activity]
+  const record = (text: string, details: EventDetails & { status?: Order['status'] } = {}) => {
+    updated.activity = [{ text, at, by: currentUser, ...details }, ...updated.activity]
   }
 
   switch (command.type) {
@@ -25,17 +25,25 @@ export function applyCommand(order: Order, command: OrderCommand, at: number): O
       if (command.status === order.status) return order
       updated.status = command.status
       updated.closedAt = command.status === 'Выдан' ? at : null
-      record('Изменён статус', undefined, command.status)
+      record('Изменён статус', { status: command.status })
       break
     }
     case 'comment':
       if (!command.text.trim()) throw new Error('Введите комментарий')
-      record(command.text.trim(), 'comment')
+      // Лента пополняется только добавлением. Номер записи уникален даже при совпадении времени.
+      record(command.text.trim(), { kind: 'comment', commentId: order.activity.length + 1 })
       break
+    case 'pin': {
+      const id = command.commentId
+      if (id !== null && !order.activity.some(e => e.kind === 'comment' && e.commentId === id)) {
+        throw new Error('Комментарий не найден')
+      }
+      return { ...order, pinnedCommentId: id }
+    }
     case 'files':
       if (!command.files.length) return order
       updated.attachments = [...order.attachments, ...command.files]
-      record('Добавлены файлы · ' + command.files.map(file => file.name).join(', '), 'file')
+      record('Добавлены вложения', { kind: 'file', files: command.files })
       break
     case 'item': {
       const item = { ...command.item }
@@ -45,11 +53,11 @@ export function applyCommand(order: Order, command: OrderCommand, at: number): O
       lineTotal(item)
       if (existing) {
         updated.items = order.items.map(row => row.id === item.id ? item : row)
-        record('Изменена позиция · ' + item.name, 'item')
+        record('Изменена позиция · ' + item.name, { kind: 'item' })
       } else {
         item.id = Math.max(0, ...order.items.map(row => row.id)) + 1
         updated.items = [...order.items, item]
-        record((item.type === 'Работа' ? 'Добавлена работа' : 'Добавлен товар') + ' · ' + item.name, 'item')
+        record((item.type === 'Работа' ? 'Добавлена работа' : 'Добавлен товар') + ' · ' + item.name, { kind: 'item' })
       }
       break
     }
@@ -57,7 +65,7 @@ export function applyCommand(order: Order, command: OrderCommand, at: number): O
       const item = order.items.find(row => row.id === command.id)
       if (!item) throw new Error('Позиция не найдена')
       updated.items = order.items.filter(row => row.id !== command.id)
-      record('Удалена позиция · ' + item.name, 'item')
+      record('Удалена позиция · ' + item.name, { kind: 'item' })
       break
     }
     case 'pay':
@@ -81,11 +89,12 @@ export function applyCommand(order: Order, command: OrderCommand, at: number): O
         updated.returnedAt = null
       }
       const subject = order.partOnly ? order.transfer : order.device
-      record(step + ' · ' + subject + (updated.withMaster ? ' · ' + order.master : ''), 'move')
+      record(step + ' · ' + subject + (updated.withMaster ? ' · ' + order.master : ''), { kind: 'move', step })
       break
     }
     case 'component': {
       const data = command.data
+      amount(data.agreedPrice ?? 0)
       amount(data.finalCost ?? 0)
       amount(data.preliminary ?? 0)
       if (data.partOnly && !data.transfer.trim()) throw new Error('Укажите передаваемый компонент')
@@ -94,7 +103,11 @@ export function applyCommand(order: Order, command: OrderCommand, at: number): O
       updated = { ...updated, ...data, repair: 'Компонентный' }
       if (order.movement) updated.location = movementLocation(updated, order.movement)
       record('Обновлён компонентный ремонт' + (data.master ? ' · ' + data.master : ''))
-      if (order.finalCost !== data.finalCost) record('Стоимость мастера · ' + money(data.finalCost ?? 0) + ' BYN', 'money')
+      if (order.agreedPrice !== data.agreedPrice) {
+        record(data.agreedPrice == null ? 'Согласованная цена снята' :
+          'Согласовано с клиентом · ' + money(data.agreedPrice) + ' BYN', { kind: 'money' })
+      }
+      if (order.finalCost !== data.finalCost) record('Стоимость мастера · ' + money(data.finalCost ?? 0) + ' BYN', { kind: 'money' })
       break
     }
     case 'contact':
@@ -125,13 +138,13 @@ export function applyCommand(order: Order, command: OrderCommand, at: number): O
         updated.customDeadline = data.deadline
       }
       if (order.branch !== data.branch) record('Изменён филиал · ' + data.branch)
-      if (order.location !== updated.location) record('Местонахождение · ' + updated.location, 'move')
+      if (order.location !== updated.location) record('Местонахождение · ' + updated.location, { kind: 'move' })
       if (order.repair !== data.repair) record('Тип ремонта · ' + data.repair)
       if (order.kind !== data.kind) record('Тип заказа · ' + data.kind)
       break
     }
   }
   updated = recalculate(updated)
-  if (updated.total !== order.total) record('Стоимость · ' + money(order.total) + ' → ' + money(updated.total) + ' BYN', 'money')
+  if (updated.total !== order.total) record('Стоимость · ' + money(order.total) + ' → ' + money(updated.total) + ' BYN', { kind: 'money' })
   return updated
 }

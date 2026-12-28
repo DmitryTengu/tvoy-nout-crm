@@ -55,3 +55,11 @@ export function recalculate(order: Order): Order {
   const { total, cost, debt, margin } = finance(order)
   return { ...order, total, cost, debt, margin }
 }
+
+const percent = new Intl.NumberFormat('ru-BY', { maximumFractionDigits: 2 })
+
+export function marginPercent({ total, margin }: Pick<Order, 'total' | 'margin'>) {
+  if (!total) return '—'
+  const value = margin / total * 100
+  return Number.isFinite(value) ? percent.format(value) + ' %' : '—'
+}

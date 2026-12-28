@@ -252,7 +252,7 @@ export function Orders({ source, branch, setBranch }: Props) {
       }} />}
     {panel === 'columns' && <ColumnSettings onClose={close} columns={columns} save={saveColumns} />}
     {panel === 'create' && <IntakeForm orders={orders} now={now} branch={branch} onClose={close} submit={create} pending={pending} error={error} />}
-    {selected && <OrderDetails key={selected.id} order={selected} close={route.close} canViewFinance={canViewFinance}
+    {selected && <OrderDetails key={selected.id} order={selected} now={now} close={route.close} canViewFinance={canViewFinance}
       notice={notice?.id === selected.id ? notice.message : ''} send={async command => {
         const updated = await source.apply(selected.id, command)
         setOrders(prev => prev.map(item => item.id === updated.id ? updated : item))
