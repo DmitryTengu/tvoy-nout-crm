@@ -1,5 +1,6 @@
-import { ArrowDown, ArrowUp, Clock3 } from 'lucide-react'
-import { useRef, type ReactNode } from 'react'
+import { Clock3 } from 'lucide-react'
+import { TableHead } from '../../shared/TableHead'
+import type { ReactNode } from 'react'
 import { date, time, money } from '../../shared/format'
 import { masterName } from '../demo/masters'
 import { pendingCost } from '../details/finance'
@@ -81,48 +82,12 @@ function cell(order: Order, key: Field, props: Props): ReactNode {
   }
 }
 
-function Resize({ column, resize }: { column: Column; resize: Props['onResize'] }) {
-  const start = useRef({ x: 0, width: 0 })
-  const { key, width } = column
-  function adjust(next: number) {
-    resize(key, Math.max(minWidth(key), Math.min(maxWidth, Math.round(next))))
-  }
-  return <span className="resizer" role="separator" aria-orientation="vertical" tabIndex={0}
-    aria-label={'Ширина · ' + fields[key][0]} aria-valuenow={width} aria-valuemin={minWidth(key)} aria-valuemax={maxWidth}
-    onKeyDown={e => {
-      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
-        e.preventDefault()
-        adjust(width + (e.key === 'ArrowRight' ? 8 : -8))
-      }
-    }}
-    onDoubleClick={() => adjust(fields[key][1])}
-    onPointerDown={e => {
-      start.current = { x: e.clientX, width }
-      e.currentTarget.setPointerCapture(e.pointerId)
-    }}
-    onPointerMove={e => {
-      if (e.currentTarget.hasPointerCapture(e.pointerId)) adjust(start.current.width + e.clientX - start.current.x)
-    }} />
-}
-
 export function OrderTable(props: Props) {
-  const { rows, columns, sort } = props
+  const { rows, columns } = props
   const visible = columns.filter(col => col.visible)
   if (!props.mobile) return (
     <table aria-label="Заказы" style={{ width: visible.reduce((n, c) => n + c.width, 0) }}>
-      <colgroup>{visible.map(col => <col key={col.key} style={{ width: col.width }} />)}</colgroup>
-      <thead><tr>{visible.map(col => {
-        const { key } = col
-        const sorted = key === sort.key
-        const Arrow = sort.ascending ? ArrowUp : ArrowDown
-        return <th key={key} scope="col" className={isMoney(key) ? 'number' : ''}
-          aria-sort={sorted ? (sort.ascending ? 'ascending' : 'descending') : undefined}>
-          <button onClick={() => props.onSort(key)} title={'Сортировать · ' + fields[key][0]}>
-            <span className="clip">{fields[key][0]}</span>{sorted && <Arrow />}
-          </button>
-          <Resize column={col} resize={props.onResize} />
-        </th>
-      })}</tr></thead>
+      <TableHead {...props} visible={visible} fields={fields} minWidth={minWidth} maxWidth={maxWidth} isMoney={isMoney} />
       <tbody>{rows.map(order => (
         <tr key={order.id} data-order={order.id}>
           {visible.map(({ key }) => <td key={key} className={isMoney(key) ? 'number' : ''}>

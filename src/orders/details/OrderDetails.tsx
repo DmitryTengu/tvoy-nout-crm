@@ -1,3 +1,5 @@
+import { Warning } from '../../clients/Identity'
+import type { Client } from '../../clients/model'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { X } from 'lucide-react'
 import { OrderHeader } from './OrderHeader'
@@ -19,8 +21,8 @@ const tabs = ['Общая информация', 'Финансы'] as const
 const shortTabs = ['Основное', 'Финансы']
 type Tab = typeof tabs[number]
 
-export function OrderDetails({ order, send, close, canViewFinance, notice, now }: Props & {
-  close: () => void; canViewFinance: boolean; notice: string; now: number
+export function OrderDetails({ order, send, close, canViewFinance, notice, now, client, openClient }: Props & {
+  client?: Client; openClient?: () => void; close: () => void; canViewFinance: boolean; notice: string; now: number
 }) {
   const mobile = useMobile()
   const [filter, setFilter] = useState<HistoryFilter>('Все события')
@@ -64,7 +66,8 @@ export function OrderDetails({ order, send, close, canViewFinance, notice, now }
           setHistory(true)
           requestAnimationFrame(() => dialog.current?.querySelector<HTMLTextAreaElement>('#order-comment')?.focus())
         }} />
-      <OrderSummary order={order} now={now} />
+      <OrderSummary order={order} now={now} openClient={openClient} />
+      <Warning client={client} />
       <div className="tabs order-tabs">
         {tabs.map((name, i) => (name !== 'Финансы' || canViewFinance) &&
           <button key={name} onClick={() => select(name)} aria-pressed={tab === name}>
@@ -80,7 +83,7 @@ export function OrderDetails({ order, send, close, canViewFinance, notice, now }
         <div className="info-columns">
           <OrderDeviceInfo {...props} />
           <div>
-            <OrderClientInfo {...props} />
+            <OrderClientInfo {...props} openClient={openClient} />
             <OrderAdditionalInfo {...props} />
           </div>
         </div>

@@ -64,7 +64,7 @@ export function SelectField<T extends string>({ value, options, onChange, empty,
 }
 
 export interface Suggestion {
-  title: string
+  title: ReactNode
   detail?: string
   selected?: boolean
   choose: () => void

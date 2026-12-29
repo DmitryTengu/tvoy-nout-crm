@@ -149,7 +149,7 @@ test('Один запрос создаёт один заказ. По совпа�
   const [a, b] = await Promise.all([demo.create(data, key), demo.create(data, key)])
   assert.equal(a.id, b.id)
   assert.notEqual(a.clientId, orders[0].clientId)
-  assert.equal((await demo.list()).length, 61)
+  assert.equal((await demo.list()).length, orders.length + 1)
   const repeat = await demo.create(toIntake({
     ...draft, ...contactOf(a), clientId: a.clientId, ...deviceOf(a), kind: 'Гарантийный', originalId: a.id,
   }))

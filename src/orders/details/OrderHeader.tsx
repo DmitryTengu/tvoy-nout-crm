@@ -33,7 +33,7 @@ export function OrderHeader({ order, send, close, comment, files, history, toggl
       <button className="control" onClick={close} aria-label="Закрыть карточку" title="Закрыть (Esc)"><X /></button>
     </div>
     {reopen && <ReopenOrder order={order} send={send} close={() => setReopen(false)} />}
-    {print && <PrintPreview data={{ ...order, prints: order.prints.length ? order.prints : [...documents] }}
+    {print && <PrintPreview data={{ ...order, ...order.intakeContact, prints: order.prints.length ? order.prints : [...documents] }}
       onClose={() => setPrint(false)} />}
   </div>
 }

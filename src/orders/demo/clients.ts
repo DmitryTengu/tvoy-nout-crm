@@ -29,7 +29,7 @@ export function demoClient(index: number) {
   return { ...data, clientId }
 }
 
-export function contactOf(order: Order): Contact {
+export function contactOf(order: Contact): Contact {
   const { clientType, client, phone, extraPhone, email, referral, address, comment,
     unp, contact, legalAddress, requisites } = order
   return { clientType, client, phone, extraPhone, email, referral, address, comment,

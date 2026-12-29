@@ -1,9 +1,12 @@
-import { useMemo, useState } from 'react'
-import { UserRound, UserRoundCheck, UserRoundPlus } from 'lucide-react'
+import { clearSelection, selection } from '../../clients/intake'
+import { coveredDevice, matchContact, type Profile } from '../../clients/history'
+import { Warning } from '../../clients/Identity'
+import { useState } from 'react'
+import { UserRound, UserRoundCheck, X } from 'lucide-react'
 import { date } from '../../shared/format'
 import { clientTypes, referrals } from '../demo/catalogs'
-import { contactOf, deviceOf, directory, emptyContact, emptyDevice, findClients } from '../demo/clients'
-import type { Order } from '../model'
+import { contactOf, deviceOf, emptyDevice } from '../demo/clients'
+import type { Equipment, Order } from '../model'
 import { matches } from '../query'
 import { Catalog, Field, Lookup, TextField, type FormFields, type Suggestion } from './Fields'
 import { maskPhone } from './validation'
@@ -26,69 +29,75 @@ export function Warranty({ form: { data, update }, orders }: Props) {
     }))} />
 }
 
-export function ClientBlock({ form, orders }: Props) {
+export function ClientBlock({ form, clients, now, manual = emptyDevice, standalone = false }: {
+  form: FormFields; clients: Profile[]; now: number; standalone?: boolean; manual?: Equipment
+}) {
   const { data, update, errors } = form
-  const clients = useMemo(() => directory(orders), [orders])
-  const [creating, setCreating] = useState(false)
-  const existing = data.clientId !== null ? clients.get(data.clientId) : undefined
+  const existing = standalone ? undefined : clients.find(c => c.clientId === data.clientId)
+  const previous = existing?.history.find(o => o.id === data.previousId)
+  const devices = existing?.history.filter((o,i,rows) => rows.findIndex(d => d.deviceId === o.deviceId) === i) ?? []
+  const terms = existing ? coveredDevice(existing, data.previousId, data.serial, now) : []
   const person = data.clientType === 'Физическое лицо'
   const name = person ? 'Имя клиента' : data.clientType === 'ИП' ? 'ФИО ИП' : 'Название организации'
-  function resetClient() {
-    setCreating(true)
-    if (existing) update({ ...emptyContact, clientType: data.clientType, clientId: null, originalId: null,
-      ...(data.previousId && emptyDevice), previousId: null })
-    document.getElementById('intake-client')?.focus()
-  }
   function candidates(input: string): Suggestion[] {
-    if (creating || existing || !input.trim()) return []
-    const results = findClients(clients, input).map(({ latest, count }) => ({
-      title: latest.client + ' · ' + latest.phone,
-      detail: 'Заказов — ' + count + ' · Последнее обращение ' + date(latest.created),
-      choose: () => update({ ...contactOf(latest), clientId: latest.clientId, previousId: null, originalId: null }),
+    if (standalone || existing || !input.trim()) return []
+    return clients.filter(c => matchContact(c, input)).map(c => ({
+      title: <>{c.client} · {c.phone} <Warning client={c} compact /></>,
+      detail: 'Заказов — ' + c.count + (c.last ? ' · ' + date(c.last) : '') + (c.warning?.active ? ' · Проблемный клиент' : ''),
+      choose: () => update(selection(c)),
     }))
-    return results.length ? [...results, { title: '+ Создать нового клиента', choose: () => setCreating(true) }] : []
   }
   return <>
-    <div className="section-title full">
-      <h2><UserRound />Клиент</h2>
-      <button type="button" className="text-button" onClick={() => creating && !existing ? setCreating(false) : resetClient()}>
-        <UserRoundPlus />{creating && !existing ? 'Искать клиента' : 'Новый клиент'}</button>
-    </div>
+    {!standalone && <div className="section-title full"><h2><UserRound />Клиент</h2></div>}
     <div className="segments full" role="group" aria-label="Тип клиента">
       {clientTypes.map(clientType => <button key={clientType} type="button" disabled={!!existing}
         aria-pressed={data.clientType === clientType} onClick={() => update({ clientType })}>{clientType}</button>)}
     </div>
-    {existing && <div className="selected-client full"><UserRoundCheck />Выбран клиент · {existing.latest.client}</div>}
-    {creating && !existing && <div className="selected-client full">Будет создан новый клиент</div>}
+    {existing && <>
+      <div className="selected-client full"><UserRoundCheck />Выбран клиент · {existing.client}
+        <button type="button" className="icon" aria-label="Отменить выбор клиента" title="Выбрать другого клиента"
+          onClick={() => {
+            update(clearSelection(data, previous, manual))
+            requestAnimationFrame(() => document.getElementById('intake-client')?.focus())
+          }}><X /></button>
+      </div>
+      <Warning client={existing} />
+    </>}
+    <fieldset className="client-fields full" disabled={!!existing}>
     <Lookup name="client" label={name} value={data.client} change={client => update({ client })}
-      options={candidates(data.client)} placeholder="Найти или ввести имя" search full required error={errors.client} />
+      options={candidates(data.client)} placeholder={standalone ? name : 'Найти или ввести имя'} search full required error={errors.client} />
     {!person && <>
       <TextField form={form} name="unp" label="УНП" />
       <TextField form={form} name="contact" label="Контактное лицо" />
       <TextField form={form} name="legalAddress" label="Юридический адрес" full />
-      <TextField form={form} name="requisites" label="Дополнительные реквизиты" full multiline />
+      <TextField form={form} name="requisites" label="Банковские реквизиты" full multiline />
     </>}
     {(['phone', 'extraPhone'] as const).map(key =>
       <Lookup key={key} name={key} label={key === 'phone' ? 'Основной телефон' : 'Дополнительный телефон'}
         phone search required={key === 'phone'} placeholder="+375 (XX) XXX-XX-XX" value={data[key]}
         change={value => update({ [key]: maskPhone(value) })} error={errors[key]} options={candidates(data[key])} />)}
+    </fieldset>
     {existing && <Field name="previousId" label="Устройство клиента" full>
       <select id="intake-previousId" name="previousId" value={data.previousId ?? ''}
         onChange={event => {
-          const order = orders.find(item => item.id === Number(event.target.value))
-          update({ ...(order ? deviceOf(order) : { ...emptyDevice, previousId: null }), originalId: null })
+          const order = existing.history.find(item => item.id === Number(event.target.value))
+          update({ ...(order ? deviceOf(order) : { ...manual, previousId: null }), originalId: null })
         }}>
         <option value="">Новое устройство</option>
-        {existing.devices.map(order => <option key={order.id} value={order.id}>
+        {devices.map(order => <option key={order.id} value={order.id}>
           {order.device} {order.brand} {order.model} · {order.serial || '№ ' + order.id}
         </option>)}
-        {data.previousId && !existing.devices.some(d => d.id === data.previousId) &&
+        {data.previousId && !devices.some(d => d.id === data.previousId) &&
           <option value={data.previousId}>{data.device} {data.brand} {data.model} · № {data.previousId}</option>}
       </select>
     </Field>}
+    {terms.length > 0 && <div className="coverage full"><strong>Действует гарантия</strong>
+      {terms.map((t,i) => <div key={i}>{t.name} · до {t.until}</div>)}</div>}
+    <fieldset className="client-fields full" disabled={!!existing}>
     <TextField form={form} name="email" label="Электронная почта" placeholder="name@example.com" />
     <Catalog form={form} name="referral" label="Откуда узнал" items={referrals} placeholder="Выберите источник" />
     <TextField form={form} name="address" label="Адрес" full />
     <TextField form={form} name="comment" label="Комментарий" full multiline />
+    </fieldset>
   </>
 }

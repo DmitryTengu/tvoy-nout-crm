@@ -28,7 +28,7 @@ export default function App() {
         mobile={mobile} close={() => setMobile(false)} />
       <main>
         <Header title={page.label} branch={branch} select={setBranch} {...theme} openMenu={() => setMobile(true)} />
-        {page.path === 'orders' ? <Orders source={source} branch={branch} setBranch={setBranch} /> :
+        {page.path === 'orders' || page.path === 'clients' ? <Orders key={page.path} root={page.path} source={source} branch={branch} setBranch={setBranch} /> :
           <section className="placeholder">
             <page.icon size={38} />
             <h2>Раздел в разработке</h2>

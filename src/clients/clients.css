@@ -1,0 +1,140 @@
+.client-name, .client-title, .client-actions, .client-warning, .past-order, .term, .flag-field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.client-name { max-width: 100%; justify-content: start; font-weight: 580; font-size: 13.5px; min-height: 36px }
+.client-name:hover, .client-jump, .client-call:hover { color: var(--primary) }
+.client-jump { display: inline; overflow-wrap: anywhere; text-align: left }
+.client-jump:hover { text-decoration: underline }
+.client-avatar { flex-basis: 31px; height: 31px; font-size: 11px }
+.client-call { color: var(--ink); font-weight: 450; white-space: nowrap }
+.client-flag { color: var(--danger); width: 16px; height: 16px; vertical-align: middle }
+.client-warning, .possible { background: var(--danger-bg); color: var(--danger); border-radius: 7px; padding: 10px 12px; font-size: 13px; overflow-wrap: anywhere }
+.client-warning strong { font-weight: 620 }
+.client-warning svg { align-self: flex-start }
+.order-top .client-warning { margin: 4px var(--pad); padding: 6px 10px; max-height: 12dvh; overflow-y: auto }
+.client-warning + p { font-size: 11.5px; margin-top: 6px }
+.active-count { color: var(--hover); background: var(--active); display: inline-block; padding: 1px 7px; border-radius: 6px }
+.client-editor { width: min(660px,100% - 24px) }
+.client-filters { width: min(550px,100% - 24px) }
+.client-editor footer { gap: 8px; flex-wrap: wrap }
+.client-editor footer button { padding: 0 10px; font-size: 13px }
+.client-editor footer button:first-child { margin-right: auto }
+.flag-field { font-size: 13px; font-weight: 550; cursor: pointer; min-height: 28px }
+.flag-field input { width: 16px; height: 16px; margin: 0 }
+.possible { background: var(--soft); color: var(--text); border: 1px solid var(--line) }
+.possible > div { margin-top: 8px }
+.possible button { padding: 0; margin-right: 14px; height: 30px }
+dialog.client-card {
+  position: fixed; inset: 0; margin: 0; border: 0; border-radius: 0; width: 100%; height: 100dvh;
+  --pad: clamp(16px,1.65vw,32px);
+}
+.client-card[open] { display: grid; grid-template: auto minmax(0,1fr) / minmax(0,1fr); overflow: hidden }
+.client-card::backdrop { background: var(--bg) }
+.client-card > header { gap: 24px; justify-content: flex-start; padding: 15px var(--pad); max-height: 40dvh; overflow: auto }
+.client-title { min-width: 0; gap: 13px }
+.client-title > div { min-width: 0 }
+.client-title h1 { font-size: 20px; letter-spacing: -.4px; overflow-wrap: anywhere; outline: 0 }
+.client-title .client-avatar { flex-basis: 42px; height: 42px; font-size: 15px }
+.client-actions { margin-left: auto; gap: 8px }
+.client-actions button:last-child { padding: 0 9px }
+.client-content { display: grid; grid-template-columns: max(288px,25%) minmax(0,1fr); min-height: 0 }
+.client-info { border-right: 1px solid var(--line); background: var(--side); padding: var(--pad); overflow: auto }
+.client-info h3 { margin-bottom: 12px; font-size: 16px }
+.client-info p + h3 { margin-top: 24px }
+.client-info dl div {
+  display: grid; grid-template-columns: 39% minmax(0,1fr); gap: 10px; align-items: start;
+  border-bottom: 1px solid var(--line); padding: 12px 0; font-size: 13px; overflow-wrap: anywhere;
+}
+.client-info dt, .client-stats dt { color: var(--muted); font-size: 12.5px }
+.client-info dd { font-weight: 510; white-space: pre-wrap }
+.service { display: grid; grid-template: auto 46px minmax(0,1fr) / minmax(0,1fr); min-height: 0 }
+.client-stats { display: flex; padding: var(--pad) var(--pad) 12px; column-gap: clamp(22px,4vw,85px); row-gap: 8px; flex-wrap: wrap }
+.client-stats dd { font-size: 21px; font-weight: 610; margin-top: 3px; letter-spacing: -.5px; font-variant-numeric: tabular-nums }
+.service > .tabs { padding: 0 var(--pad) }
+.service-list { overflow: auto; margin: 16px var(--pad) var(--pad); scrollbar-width: thin; scroll-padding: 50px 0 0 133px }
+.service-list > p { padding-block: 10px }
+.service-list table { width: 100%; table-layout: auto; border: 1px solid var(--line); border-bottom: 0; border-radius: 8px }
+.service-list th { font-size: 12px; font-weight: 550 }
+.service-list :is(td,th) { padding: 8px 11px }
+.service-list td { height: 60px; font-size: 12.5px }
+.service-list table[aria-label="История заказов"] td:nth-child(n+4):nth-child(-n+7) {
+  white-space: normal; min-width: 115px; max-width: 220px; overflow-wrap: anywhere;
+}
+.service-list td[data-field="Работы"], .service-list td[data-field="Причина"] { min-width: 145px }
+.service-list td[data-field$="BYN"] { font-weight: 610; text-align: right }
+.service-list small { white-space: normal }
+.past-order { gap: 4px }
+.past-order .icon { width: 28px; color: var(--muted) }
+.past-order .icon:hover { color: var(--primary) }
+.warranty-link { font-size: 12.5px; gap: 4px }
+.warranty-link:not(.muted) { color: var(--primary) }
+.term { justify-content: space-between; padding: 9px 0; flex-wrap: wrap; border-bottom: 1px solid var(--line); overflow-wrap: anywhere }
+@media (max-width: 1100px) {
+  .client-actions button span { display: none }
+  .client-info dl div { grid-template-columns: 1fr; gap: 2px; padding: 8px 0 }
+  .client-card > header { gap: 14px }
+}
+@media (max-width: 900px) {
+  .client-title h1 { font-size: 17px }
+  .client-title .client-avatar { flex-basis: 35px; height: 35px; font-size: 12px }
+  .client-card .summary-phone { font-size: 13px }
+  .service-list table, .service-list tbody { display: block }
+  .service-list thead { display: none }
+  .service-list tbody tr { display: flex; align-items: center; flex-wrap: wrap; gap: 7px 12px; padding: 12px; border-bottom: 1px solid var(--line) }
+  .service-list tr > td, .service-list table[aria-label] tr > td:nth-child(n) {
+    display: block; position: static; border: 0; height: auto; padding: 0; min-width: 0; max-width: 100%; white-space: normal; overflow-wrap: anywhere;
+    background: transparent; text-align: left;
+  }
+  .service-list td[data-field] { width: 100% }
+  .service-list td[data-field]::before { content: attr(data-field) ' · '; color: var(--muted); font-weight: 450 }
+  .service-list { scroll-padding: 0 }
+  .past-order .icon { width: 36px; height: 36px; color: var(--primary) }
+  .client-stats { gap: 12px 22px }
+  .client-stats dd { font-size: 17px }
+}
+@media (max-width: 700px) {
+  .client-content { display: flex; flex-direction: column; overflow: auto }
+  .client-info, .service { flex: none; overflow: visible }
+  .client-info { border: 0; border-bottom: 1px solid var(--line) }
+  .client-info dl div { grid-template-columns: 43% minmax(0,1fr); padding: 7px 0 }
+  .client-card > header { flex-wrap: wrap; gap: 6px 12px; padding-block: 11px 6px }
+  .client-title { flex: 1 1 calc(100% - 54px); max-width: calc(100% - 54px) }
+  .client-actions button:last-child { position: absolute; top: 12px; right: var(--pad) }
+  .client-actions { gap: 5px }
+  .client-actions .primary { padding: 0 9px; gap: 4px; font-size: 13px }
+  .client-card .summary-phone { font-size: 12.5px }
+  .client-card .summary-phone .icon { width: 32px }
+  .client-card .summary-phone [role=status] { top: auto; bottom: 100% }
+  .service { grid-template-rows: auto 44px auto }
+  .client-stats { display: grid; grid-template-columns: 0.65fr 1fr 1fr; gap: 12px; align-items: end }
+  .client-stats dd { overflow-wrap: anywhere }
+  .client-stats dt { font-size: 12px }
+  .client-editor footer { display: grid; grid-template-columns: 1fr 1fr; gap: 6px }
+  .client-editor footer button { padding: 0 4px; font-size: 12px; white-space: normal; height: 40px }
+  .client-editor footer button:first-child { margin: 0 }
+  .client-editor footer button:nth-child(2) { grid-row: 2 }
+  .client-editor footer button:nth-child(3) { grid-row: 2 }
+  .clients .client-name { min-width: 0; text-align: left; max-width: calc(100% - 45px) }
+  .clients .client-name .clip { font-weight: 610 }
+  .clients .mobile-list li > div:first-child { margin: 0 }
+  .clients .mobile-list li { padding-block: 9px; gap: 4px }
+  .clients [data-density="Компактная"] li { padding-block: 4px; gap: 1px }
+}
+.client-stats div { display: block; padding: 0; border: 0; overflow-wrap: normal }
+.client-info dd { overflow-wrap: anywhere }
+.client-stats dd { overflow-wrap: anywhere }
+.client-info h3 { margin-top: 0 }
+.service-list td[data-field="Работы"] { min-width: 154px }
+@media (max-width: 700px) {
+  .client-title h1 { font-size: 16px }
+  .client-info h3 { font-size: 14px; margin-bottom: 4px }
+  .client-info details > summary { cursor: pointer; font-weight: 580; font-size: 14px; padding: 4px 0 }
+  .client-info .client-warning + p { margin-bottom: 8px }
+}
+.client-editor .lookup-search { display: none }
+.intake .client-fields:disabled .lookup-search { display: none }
+.intake .client-fields:disabled input { padding-right: 10px }
+.client-info .client-warning { white-space: pre-wrap }
+main > .toast:empty { display: none }

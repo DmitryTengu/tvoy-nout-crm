@@ -2,7 +2,7 @@ import { allBranches, branches, type Branch, type BranchFilter } from '../../bra
 import { currentUser, workBranch } from '../../app/user.ts'
 import { emptyContact, emptyDevice } from '../demo/clients.ts'
 import { documents, paymentMethods } from '../demo/catalogs.ts'
-import type { Intake } from '../model.ts'
+import type { Contact, Intake } from '../model.ts'
 
 export interface Draft extends Omit<Intake, 'branch' | 'advance' | 'estimate'> {
   branch: Intake['branch'] | ''
@@ -38,7 +38,7 @@ export function maskPhone(input: string) {
 }
 
 export type Errors = Partial<Record<keyof Draft, string>>
-export function validate(data: Draft): Errors {
+export function validateContact(data: Contact): Errors {
   const errors: Errors = {}
   if (!data.client.trim()) errors.client = 'Укажите имя или название'
   for (const key of ['phone', 'extraPhone'] as const) {
@@ -47,6 +47,11 @@ export function validate(data: Draft): Errors {
     }
   }
   if (data.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email.trim())) errors.email = 'Проверьте электронный адрес'
+  return errors
+}
+
+export function validate(data: Draft): Errors {
+  const errors = validateContact(data)
   if (data.branch === '' || !branches.includes(data.branch)) errors.branch = 'Выберите филиал приёмки'
   if (!data.issue.trim()) errors.issue = 'Опишите неисправность'
   if (!data.device.trim()) errors.device = 'Укажите тип устройства'

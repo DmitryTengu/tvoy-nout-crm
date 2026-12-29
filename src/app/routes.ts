@@ -18,7 +18,7 @@ function subscribe(listener: () => void) {
   return () => window.removeEventListener('hashchange', listener)
 }
 function currentPage() {
-  return pages.find(page => '#/' + page.path === location.hash) ?? pages[1]
+  return pages.find(page => '#/' + page.path === location.hash.split('/').slice(0,2).join('/')) ?? pages[1]
 }
 
 export function usePage() {
