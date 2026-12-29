@@ -1,15 +1,16 @@
 import { useState } from 'react'
 import { ArrowDown, ArrowUp, LockKeyhole, RotateCcw } from 'lucide-react'
 import { Dialog } from '../../shared/Dialog'
-import { defaults, fields, maxWidth, minWidth, type Column } from './columns'
+import type { TableColumn, TableConfig } from '../../shared/TableHead'
 
-interface Props {
-  columns: Column[]
+interface Props<K extends string> extends TableConfig<K> {
+  defaults: TableColumn<K>[]
+  columns: TableColumn<K>[]
   onClose: () => void
-  save: (columns: Column[], reset: boolean) => void
+  save: (columns: TableColumn<K>[], reset: boolean) => void
 }
 
-export function ColumnSettings({ columns, onClose, save }: Props) {
+export function ColumnSettings<K extends string>({ columns, defaults, fields, minWidth, maxWidth, onClose, save }: Props<K>) {
   const [items, setItems] = useState(columns)
   const [reset, setReset] = useState(false)
   function move(from: number, to: number) {
@@ -17,7 +18,7 @@ export function ColumnSettings({ columns, onClose, save }: Props) {
     next.splice(to, 0, ...next.splice(from, 1))
     setItems(next)
   }
-  function change(index: number, update: Partial<Column>) {
+  function change(index: number, update: Partial<TableColumn<K>>) {
     setItems(items.map((item, i) => i === index ? { ...item, ...update } : item))
   }
   return <Dialog title="Настройка столбцов" onClose={onClose} variant="column-settings">

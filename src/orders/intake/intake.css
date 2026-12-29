@@ -144,3 +144,7 @@ dialog.intake {
 @media (max-width: 520px) {
   .intake-column { grid-template-columns: minmax(0, 1fr) }
 }
+.client-fields { display: contents; border: 0; padding: 0; margin: 0 }
+.client-fields:disabled :is(input,textarea) { opacity: 1; background: var(--soft); color: var(--ink); cursor: default }
+.selected-client .icon { color: var(--hover); border: 1px solid currentColor; width: 30px; height: 30px }
+.coverage { padding: 10px 12px; color: var(--hover); background: var(--active); border-radius: var(--radius); font-size: 13px }

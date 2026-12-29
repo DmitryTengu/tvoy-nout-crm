@@ -2,16 +2,22 @@ import { useEffect, useRef, useState } from 'react'
 import { Info, Paperclip, X } from 'lucide-react'
 import type { BranchFilter } from '../../branches/branches'
 import { Dialog } from '../../shared/Dialog'
+import { emptyDevice } from '../demo/clients'
 import { orderTypes } from '../demo/catalogs'
 import type { Intake, Order } from '../model'
 import { AdditionalBlock } from './AdditionalBlock'
 import { ClientBlock, Warranty } from './ClientBlock'
 import { DeviceBlock } from './DeviceBlock'
 import { PrintBlock } from './PrintBlock'
-import { initialDraft, toIntake, validate, type Draft } from './validation'
+import type { Profile } from '../../clients/history'
+import { startDraft } from '../../clients/intake'
+import { toIntake, validate, type Draft } from './validation'
 import './intake.css'
 
 interface Props {
+  clients: Profile[]
+  client?: Profile
+  previous?: Order
   orders: Order[]
   branch: BranchFilter
   now: number
@@ -21,9 +27,9 @@ interface Props {
   error: string
 }
 
-export function IntakeForm({ orders, branch, now, submit, onClose, pending, error }: Props) {
+export function IntakeForm({ clients, client, previous, orders, branch, now, submit, onClose, pending, error }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
-  const [initial] = useState(() => initialDraft(branch))
+  const [initial] = useState(() => startDraft(branch, client, previous))
   const [data, setData] = useState(initial)
   const [key] = useState(() => Symbol())
   const [attempted, setAttempted] = useState(false)
@@ -31,15 +37,22 @@ export function IntakeForm({ orders, branch, now, submit, onClose, pending, erro
   const submitting = useRef(false)
   const dirty = JSON.stringify(initial) !== JSON.stringify(data)
   const errors = attempted ? validate(data) : {}
-  const update = (patch: Partial<Draft>) => setData(prev => ({ ...prev, ...patch }))
+  const [manual, setManual] = useState(emptyDevice)
+  function update(patch: Partial<Draft>) {
+    if (patch.previousId && !data.previousId) {
+      const { device, brand, model, serial } = data
+      setManual({ device, brand, model, serial })
+    }
+    setData(prev => ({ ...prev, ...patch }))
+  }
   const form = { data, errors, update }
 
   useEffect(() => {
     const node = dialog.current!
     node.showModal()
-    node.querySelector<HTMLInputElement>('[name=client]')?.focus({ preventScroll: true })
+    node.querySelector<HTMLInputElement>(client ? '.intake-bar select' : '[name=client]')?.focus({ preventScroll: true })
     return () => node.close()
-  }, [])
+  }, [client])
   useEffect(() => {
     if (!dirty) return
     const warn = (event: BeforeUnloadEvent) => event.preventDefault()
@@ -96,7 +109,7 @@ export function IntakeForm({ orders, branch, now, submit, onClose, pending, erro
           <p className="demo-hint full"><Info />Демо · Используйте вымышленные данные. После перезагрузки заказ исчезнет.</p>
           {data.kind === 'Гарантийный' && <div className="full warranty"><Warranty orders={orders} form={form} /></div>}
           <div className="intake-column">
-            <ClientBlock form={form} orders={orders} />
+            <ClientBlock manual={manual} form={form} clients={clients} now={now} />
             <AdditionalBlock form={form} now={now} />
           </div>
           <div className="intake-column">

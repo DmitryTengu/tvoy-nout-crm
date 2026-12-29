@@ -5,7 +5,7 @@ import type { Contact } from '../model'
 import { InfoBlock, Input, type Props } from './OrderEditor'
 import { value } from './orderEditorUtils'
 
-export function OrderClientInfo({ order, send }: Props) {
+export function OrderClientInfo({ order, send, openClient }: Props & { openClient?: () => void }) {
   const person = order.clientType === 'Физическое лицо'
   const fields: [Exclude<keyof Contact, 'clientType'>, string][] = [
     ['client', person ? 'Имя клиента' : order.clientType === 'ИП' ? 'ФИО ИП' : 'Организация'],
@@ -13,7 +13,8 @@ export function OrderClientInfo({ order, send }: Props) {
     ['referral', 'Откуда узнал'], ['address', 'Адрес'], ['comment', 'Комментарий'],
   ]
   if (!person) fields.push(['unp', 'УНП'], ['contact', 'Контактное лицо'], ['legalAddress', 'Юридический адрес'], ['requisites', 'Реквизиты'])
-  return <InfoBlock order={order} send={send} title="Клиент" rows={fields.map(([key, label]) => [label, order[key]])}
+  return <InfoBlock order={order} send={send} title="Клиент" rows={fields.map(([key, label]) => [label, key === 'client' && openClient ?
+      <button className="client-jump" onClick={openClient}>{order.client}</button> : order[key]])}
     command={form => {
       const data = contactOf(order)
       for (const [key] of fields) data[key] = value(form, key)

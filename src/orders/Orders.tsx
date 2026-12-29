@@ -1,4 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { Clients } from '../clients/Clients'
+import { ClientCard } from '../clients/ClientCard'
+import { ClientEditor, type Action } from '../clients/ClientEditor'
+import type { Edit } from '../clients/model'
+import { projectClients, type Profile } from '../clients/history'
+import '../clients/clients.css'
 import { ArrowDownUp, ChevronDown, Columns3, Rows3, Check, Funnel, Plus, RotateCcw, Search, SearchX, X } from 'lucide-react'
 import { allBranches, type BranchFilter } from '../branches/branches'
 import { useCompactTabs, useMobile } from '../shared/useMobile'
@@ -13,12 +19,13 @@ import { FilterDialog } from './Dialogs'
 import type { OrderSource, Order, Intake, Status } from './model'
 import { emptyFilters, filterOrders, sortOrders, tabs, inTab, type Tab } from './query'
 import { OrderTable } from './table/OrderTable'
-import { defaults, fields, keys, readColumns, readSort, defaultSort, pageSizes, type Field } from './table/columns'
+import { defaults, fields, minWidth, maxWidth, keys, readColumns, readSort, defaultSort, pageSizes, type Field } from './table/columns'
 import { ColumnSettings } from './table/ColumnSettings'
 import { Pagination } from './table/Pagination'
 import './orders.css'
 
 interface Props {
+  root: 'orders' | 'clients'
   source: OrderSource
   branch: BranchFilter
   setBranch: (value: BranchFilter) => void
@@ -52,9 +59,14 @@ function QuickTabs({ tab, select, orders, now, mobile }: {
   </div>
 }
 
-export function Orders({ source, branch, setBranch }: Props) {
+export function Orders({ root, source, branch, setBranch }: Props) {
   const mobile = useMobile()
-  const [orders, setOrders] = useState<Order[]>([])
+  const snapshot = useSyncExternalStore(source.subscribe,source.snapshot)
+  const { orders } = snapshot
+  const profiles = useMemo(() => projectClients(snapshot),[snapshot])
+  const scoped = useMemo(() => branch === allBranches ? profiles : projectClients(snapshot,branch),[snapshot,branch,profiles])
+  const [editor,edit] = useState<number | 'new' | null>(null)
+  const [seed,prepare] = useState<{ client: Profile; previous?: Order }>()
   const [load, setLoad] = useState<'loading' | 'ready' | 'failed'>('loading')
   const [attempt, setAttempt] = useState(0)
   const [pending, setPending] = useState(false)
@@ -81,8 +93,8 @@ export function Orders({ source, branch, setBranch }: Props) {
 
   useEffect(() => {
     let active = true
-    source.list().then(rows => {
-      if (active) { setOrders(rows); setLoad('ready') }
+    source.list().then(() => {
+      if (active) setLoad('ready')
     }).catch(() => { if (active) setLoad('failed') })
     return () => { active = false }
   }, [source, attempt])
@@ -101,7 +113,7 @@ export function Orders({ source, branch, setBranch }: Props) {
     scheduleTick(Date.now())
     document.addEventListener('visibilitychange', refresh)
     function shortcut(e: KeyboardEvent) {
-      if (e.key === '/' && !document.querySelector('dialog[open]') && e.target !== input.current) {
+      if (input.current && e.key === '/' && !document.querySelector('dialog[open]') && e.target !== input.current) {
         e.preventDefault()
         input.current?.focus()
       }
@@ -120,7 +132,20 @@ export function Orders({ source, branch, setBranch }: Props) {
   }, [notice, hiddenId])
   useEffect(() => { viewport.current?.scrollTo({ top: 0 }) }, [page, size, tab, filters, search, branch, sort])
 
-  const route = useOrderRoute()
+  const route = useOrderRoute(root)
+  const client = profiles.find(c => c.clientId === route.clientId)
+  const editing = profiles.find(c => c.clientId === editor)
+  function intake(client: Profile, previous?: Order) {
+    prepare({ client,previous })
+    setPanel('create')
+  }
+  function saveClient(data: Edit, action: Action) {
+    const saved = source.saveClient(data,editing?.clientId)
+    edit(null)
+    setNotice({ id: 0, message: editing ? 'Контакты обновлены' : 'Клиент создан' })
+    if (action !== 'save' && route.clientId !== saved.clientId) route.client(saved.clientId)
+    if (action === 'order') intake(projectClients(source.snapshot()).find(c => c.clientId === saved.clientId)!)
+  }
   const selected = orders.find(item => item.id === route.id)
   const filtered = filterOrders(orders, branch, filters, search)
   const inView = sortOrders(filtered.filter(order => inTab(order, tab, now)), sort)
@@ -150,6 +175,7 @@ export function Orders({ source, branch, setBranch }: Props) {
   }
   function close() {
     if (pending) return
+    prepare(undefined)
     setPanel(null)
     setError('')
   }
@@ -158,8 +184,7 @@ export function Orders({ source, branch, setBranch }: Props) {
     setPending(true)
     setError('')
     try {
-      const updated = await source.changeStatus(id, status)
-      setOrders(prev => prev.map(item => item.id === id ? updated : item))
+      await source.changeStatus(id, status)
       setHiddenId(null)
       setNotice({ id, message: 'Заказ № ' + id + ' · ' + status })
     } catch {
@@ -171,9 +196,9 @@ export function Orders({ source, branch, setBranch }: Props) {
     setError('')
     try {
       const order = await source.create(data, request)
-      setOrders(prev => [order, ...prev])
+      prepare(undefined)
       const visible = filterOrders([order], branch, filters, search).length && inTab(order, tab, now)
-      if (visible) {
+      if (visible && root === 'orders') {
         const index = sortOrders([order, ...inView], sort).findIndex(item => item.id === order.id)
         setPage(Math.floor(index / size) + 1)
         requestAnimationFrame(() => viewport.current?.querySelector('[data-order="' + order.id + '"]')
@@ -181,7 +206,7 @@ export function Orders({ source, branch, setBranch }: Props) {
       }
       setPanel(null)
       if (open) route.open(order.id)
-      setHiddenId(!open && !visible ? order.id : null)
+      setHiddenId(!open && !visible && root === 'orders' ? order.id : null)
       setNotice({ id: order.id, message: 'Создан заказ № ' + order.id })
     } catch {
       setError('Не удалось создать заказ. Проверьте данные и повторите попытку.')
@@ -193,7 +218,11 @@ export function Orders({ source, branch, setBranch }: Props) {
     setPage(1)
   }
 
-  return <section className="orders" aria-label="Список заказов">
+  const linked = profiles.find(c => c.clientId === selected?.clientId)
+  return <>
+    {root === 'clients' ? <Clients clients={scoped} branch={branch} setBranch={setBranch}
+      open={route.client} create={() => edit('new')} /> :
+    <section className="orders" aria-label="Список заказов">
     <QuickTabs tab={tab} select={selectTab} mobile={mobile} orders={filtered} now={now} />
     <div className="toolbar">
       <div className="search">
@@ -241,6 +270,7 @@ export function Orders({ source, branch, setBranch }: Props) {
     <button className="primary create" onClick={() => setPanel('create')} disabled={load !== 'ready'}>
       <Plus /> Заказ
     </button>
+    </section>}
     <div role="status" className="toast">{notice?.message}{hiddenId && <>
       <button onClick={() => { route.open(hiddenId); setHiddenId(null); setNotice(null) }}>Открыть заказ</button>
       <button aria-label="Скрыть уведомление" onClick={() => { setHiddenId(null); setNotice(null) }}><X /></button>
@@ -250,12 +280,15 @@ export function Orders({ source, branch, setBranch }: Props) {
       reset={() => clear()} apply={(next, place) => {
         setFilters(next); setBranch(place); setPage(1, place); close()
       }} />}
-    {panel === 'columns' && <ColumnSettings onClose={close} columns={columns} save={saveColumns} />}
-    {panel === 'create' && <IntakeForm orders={orders} now={now} branch={branch} onClose={close} submit={create} pending={pending} error={error} />}
-    {selected && <OrderDetails key={selected.id} order={selected} now={now} close={route.close} canViewFinance={canViewFinance}
+    {panel === 'columns' && <ColumnSettings defaults={defaults} fields={fields} minWidth={minWidth} maxWidth={maxWidth} onClose={close} columns={columns} save={saveColumns} />}
+    {client && <ClientCard key={'client-' + client.clientId} client={client} close={route.close} open={route.open}
+      edit={() => edit(client.clientId)} start={previous => intake(client,previous)} now={now} notice={notice?.message ?? ''} />}
+    {editor && <ClientEditor key={editor} select={edit} clients={profiles} client={editing} close={() => edit(null)}
+      open={id => { edit(null); route.client(id) }} save={saveClient} />}
+    {panel === 'create' && <IntakeForm clients={profiles} {...seed} orders={orders} now={now} branch={branch} onClose={close} submit={create} pending={pending} error={error} />}
+    {selected && <OrderDetails client={linked} openClient={linked ? () => route.client(linked.clientId) : undefined} key={'order-' + selected.id} order={selected} now={now} close={route.close} canViewFinance={canViewFinance}
       notice={notice?.id === selected.id ? notice.message : ''} send={async command => {
-        const updated = await source.apply(selected.id, command)
-        setOrders(prev => prev.map(item => item.id === updated.id ? updated : item))
+        await source.apply(selected.id, command)
         return true
       }} />}
     {load === 'ready' && route.id !== null && !selected && <Dialog title="Заказ не найден" onClose={route.close}>
@@ -269,5 +302,5 @@ export function Orders({ source, branch, setBranch }: Props) {
         </button>)}
       </div>
     </Dialog>}
-  </section>
+  </>
 }

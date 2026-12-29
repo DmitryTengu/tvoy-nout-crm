@@ -2,6 +2,7 @@ import { demoDetails } from './details.ts'
 import { branches } from '../../branches/branches.ts'
 import type { Order, Status } from '../model.ts'
 import { standardDeadline } from '../calendar.ts'
+import { sampleContact } from '../../clients/samples.ts'
 import { demoClient } from './clients.ts'
 import { technicians, documents } from './catalogs.ts'
 
@@ -29,20 +30,22 @@ const managers = ['Алексей М.', 'Дарья К.', 'Алексей М.', 
 const amounts = [8500, 15000, 12000, 9550, 21000, 6500, 34000, 11000, 7500, 4800, 26000, 0, 18000]
 const hour = 3600000
 export function fixtures(now: number): Order[] {
-  return Array.from({ length: 60 }, (_, i) => {
+  return Array.from({ length: 260 }, (_, i) => {
     const id = 1587 - i
-    const branch = branches[Math.floor(i / 2) % branches.length]
+    const archive = i >= 60
+    const branch = branches[(Math.floor(i / 2) + Math.floor(i / 80)) % branches.length]
     const warranty = i === 4 || i === 10
     const originalId = warranty ? id - 20 : null
     const deviceId = originalId ?? id
     const [device, brand, model, issue] = devices[(1587 - deviceId) % devices.length]
-    const status = i === 24 || i === 30 ? 'Выдан' : stages[i % stages.length]
+    const status = (archive && (i >= 140 || i % 4 === 1)) || i === 24 || i === 30 ? 'Выдан' : stages[i % stages.length]
     const issued = status === 'Выдан'
     const external = ['В ремонте', 'Ожидает согласования', 'Проверка'].includes(status) && i % 3 !== 0
     const master = external ? (device === 'Ноутбук' ? 'm1' : 'm2') : null
     const location = issued ? 'У клиента' : external && status !== 'Проверка' && i % 2 === 0 ? 'У мастера' : branch
-    const created = now - (8 + 31 * (i % 6)) * 60000 - Math.floor(i / 6) * 24 * hour
-    const updated = status === 'Новый' ? created : Math.max(created, now - (8 + 21 * (i % 14) + 2 * i) * 60000)
+    const created = now - (archive ? (i - 58) * 32 * hour : 0) - (8 + 31 * (i % 6)) * 60000 - Math.floor(i / 6) * 24 * hour
+    const updated = archive ? created + 3 * hour : i === 24 || i === 30 ? created + 24 * hour
+      : status === 'Новый' ? created : Math.max(created, now - (8 + 21 * (i % 14) + 2 * i) * 60000)
     const from = standardDeadline(created, branch)
     const deadline = i === 36 || i === 51 ? standardDeadline(created + 3 * 24 * hour, branch) : from
     const manager = managers[i % managers.length]
@@ -53,7 +56,7 @@ export function fixtures(now: number): Order[] {
     return demoDetails({
       id, created, updated, deadline, history,
       branch, status, device, brand, model, issue, master, location,
-      ...demoClient(i), deviceId, kind: warranty ? 'Гарантийный' : 'Платный', originalId, previousId: originalId,
+      ...(archive ? sampleContact(i < 150 ? i - 60 : 10 + (i - 150) % 80) : demoClient(i)), deviceId, kind: warranty ? 'Гарантийный' : 'Платный', originalId, previousId: originalId,
       advance: issued ? 0 : Math.min(total, i % 3 * 1500), payment: !issued && total && i % 3 ? 'Наличные' : '',
       notes: '', message: '', estimate: total || null, prints: [documents[0]], attachments: [],
       manager,

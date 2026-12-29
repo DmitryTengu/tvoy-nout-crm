@@ -1,3 +1,4 @@
+import type { TableColumn } from '../../shared/TableHead.tsx'
 import type { Order } from '../model.ts'
 
 export const fields = {
@@ -25,7 +26,7 @@ export const fields = {
 } satisfies Partial<Record<keyof Order, [string, number]>>
 
 export type Field = keyof typeof fields
-export interface Column { key: Field; width: number; visible: boolean }
+export type Column = TableColumn<Field>
 export interface Sort { key: Field; ascending: boolean }
 
 export const keys = Object.keys(fields) as Field[]

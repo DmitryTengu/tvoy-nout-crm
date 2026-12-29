@@ -7,7 +7,7 @@ import type { Order } from '../model'
 import { finance } from './finance'
 import './summary.css'
 
-function PhoneLink({ phone }: { phone: string }) {
+export function PhoneLink({ phone }: { phone: string }) {
   const [message, setMessage] = useState('')
   const link = useRef<HTMLAnchorElement>(null)
   useEffect(() => {
@@ -37,14 +37,15 @@ function PhoneLink({ phone }: { phone: string }) {
   </div>
 }
 
-export function OrderSummary({ order, now }: { order: Order; now: number }) {
+export function OrderSummary({ order, now, openClient }: { order: Order; now: number; openClient?: () => void }) {
   const device = [order.brand, order.model].filter(Boolean).join(' ') || order.device
   const late = overdue(order, now)
   const { debt, credit } = finance(order)
   return <div className="order-summary">
     <div className="summary-person">
       <strong title={device}>{device}</strong>
-      <span title={order.client}>{order.client}</span>
+      {openClient ? <button className="client-jump" title={order.client} onClick={openClient}>{order.client}</button>
+        : <span>{order.client}</span>}
     </div>
     <PhoneLink phone={order.phone} />
     <span className="summary-branch"><MapPin />{order.branch}</span>

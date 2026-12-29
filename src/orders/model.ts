@@ -1,3 +1,4 @@
+import type { Origin, Edit, Snapshot, Client } from '../clients/model.ts'
 import type { OrderCommand, OrderDetailsData } from './details/types.ts'
 import { branches, type Branch } from '../branches/branches.ts'
 import type { clientTypes, documents, orderTypes, paymentMethods } from './demo/catalogs.ts'
@@ -67,6 +68,8 @@ export interface Order extends Intake, OrderDetailsData {
   id: number
   clientId: number
   deviceId: number
+  origin?: Origin
+  intakeContact?: Contact
   created: number
   updated: number
   deadline: number
@@ -80,6 +83,9 @@ export interface Order extends Intake, OrderDetailsData {
 }
 
 export interface OrderSource {
+  snapshot(): Snapshot
+  subscribe(listener: () => void): () => void
+  saveClient(edit: Edit, id?: number): Client
   list(): Promise<Order[]>
   create(data: Intake, request?: symbol): Promise<Order>
   apply(id: number, command: OrderCommand): Promise<Order>
