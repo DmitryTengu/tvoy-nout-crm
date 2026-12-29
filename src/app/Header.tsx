@@ -1,3 +1,4 @@
+import { currentUser } from './user'
 import { ChevronDown, MapPin, Menu, Moon, Sun, Settings } from 'lucide-react'
 import { branchOptions, type BranchFilter } from '../branches/branches'
 import { Popover } from '../shared/Popover'
@@ -27,8 +28,8 @@ export function Header({ title, branch, select, dark, toggleTheme, openMenu }: P
         {dark ? <Sun /> : <Moon />}
       </button>
       <Popover label="Профиль сотрудника" buttonClass="profile"
-        trigger={<><span className="avatar">АМ</span><span>Алексей Миронов</span><ChevronDown className="chevron" /></>}>
-        <div className="identity"><strong>Алексей Миронов</strong>Менеджер · Демо</div>
+        trigger={<><span className="avatar">АМ</span><span>{currentUser}</span><ChevronDown className="chevron" /></>}>
+        <div className="identity"><strong>{currentUser}</strong>Менеджер · Демо</div>
         <a href="#/settings"><Settings /> Настройки</a>
       </Popover>
     </header>

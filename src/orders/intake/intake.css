@@ -1,0 +1,146 @@
+dialog.intake {
+  width: 100%;
+  height: 100dvh;
+  border: none;
+  border-radius: 0;
+  margin: 0;
+}
+.intake[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) }
+.intake-bar { gap: 14px; justify-content: start; padding: 12px var(--gutter) }
+.intake-bar select { font-size: 14px; font-weight: 520; height: 37px; padding: 0 10px }
+.intake-bar .control { margin-left: auto }
+.intake-scroll { overflow: auto; overscroll-behavior: contain; scroll-padding: 14px }
+.intake form, .intake-bottom {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px 32px;
+  align-items: start;
+}
+.intake form {
+  width: min(1032px, 100% - var(--gutter) * 2);
+  margin: 0 auto;
+  padding: 18px 0 28px;
+}
+.demo-hint { display: flex; align-items: center; gap: 7px; font-size: 12.5px }
+.demo-hint svg, .intake .text-button svg { width: 16px; height: 16px }
+.intake-column { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px 14px; align-items: start }
+.section-title, .section-title h2, .selected-client, .deadline-hint, .print-block label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.section-title { justify-content: space-between; min-height: 28px }
+.section-title h2 svg { color: var(--primary); width: 20px; height: 20px }
+.intake .text-button { font-size: 13px; height: 28px; padding: 0; gap: 6px }
+.extra-title { margin-top: 8px; padding-top: 20px; border-top: 1px solid var(--line) }
+.segments { display: flex; gap: 3px; border-radius: 8px; background: var(--neutral); padding: 3px }
+.segments button { flex: 1; height: 32px; border-radius: 6px; font-size: 13px; color: var(--ink); white-space: nowrap }
+.segments button:first-child { flex-grow: 1.5 }
+.segments button[aria-pressed=true] {
+  background: var(--bg);
+  box-shadow: 0 1px 3px #16250a24;
+  font-weight: 620;
+  color: var(--hover);
+  opacity: 1;
+}
+.segments button:not(:disabled):hover { color: var(--primary) }
+.selected-client { background: var(--active); color: var(--hover); border-radius: var(--radius); padding: 8px 12px; font-weight: 550; font-size: 13px; overflow-wrap: anywhere }
+.selected-client button { margin-left: auto }
+.entry { display: grid; grid-template-columns: minmax(0, 1fr); gap: 5px }
+.entry label { font-size: 13px; font-weight: 560 }
+.entry label span { color: var(--danger) }
+.entry :is(input, select, textarea) {
+  height: 39px;
+  width: 100%;
+  display: block;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  padding: 8px 10px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+}
+.entry textarea { min-height: 60px; line-height: 20px; resize: vertical }
+.entry input:disabled { background: var(--soft); cursor: not-allowed }
+.entry ::placeholder { color: var(--muted); font-size: 13px; opacity: .9 }
+.entry :is(input, textarea, select):focus { border-color: var(--primary); outline: 1px solid var(--primary); outline-offset: 0 }
+.entry [aria-invalid=true] { border-color: var(--danger) }
+.entry .hint, .entry .late { font-size: 12px; line-height: 16px }
+.entry .hint { color: var(--muted) }
+.deadline-hint { color: var(--ink); font-size: 13px; margin: 3px 0 0 }
+.deadline-duration { white-space: nowrap }
+.deadline-hint svg { width: 16px; height: 16px; flex-shrink: 0; color: var(--muted) }
+.lookup { position: relative }
+.lookup :is(input, textarea) { padding-right: 36px }
+.lookup-search, .lookup-toggle { position: absolute; right: 3px; top: 3px; color: var(--muted) }
+.lookup-search { top: 11px; right: 11px; pointer-events: none; width: 16px; height: 16px }
+.suggestions {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  width: 100%;
+  min-width: 100%;
+  max-height: min(254px, 42dvh);
+  overflow: auto;
+  overscroll-behavior: contain;
+  z-index: 3;
+  background: var(--bg);
+  box-shadow: var(--shadow);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 4px;
+}
+.suggestions.above { top: auto; bottom: calc(100% + 4px) }
+.suggestions [role=option] {
+  padding: 9px 10px;
+  font-size: 13.5px;
+  font-weight: 520;
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  overflow-wrap: anywhere;
+  border-radius: 5px;
+}
+.suggestions [role=option] span { display: block; color: var(--muted); font-size: 12px; margin-top: 3px; font-weight: 430 }
+.suggestions [aria-selected=true] { color: var(--hover) }
+.suggestions :is([role=option]:hover, .highlight) { background: var(--active) }
+.intake-bottom { border-top: 1px solid var(--line); margin-top: 3px; padding-top: 20px; align-items: center }
+.print-block { display: grid; gap: 9px }
+.print-block label { font-size: 13.5px; cursor: pointer }
+.print-block input { width: 16px; height: 16px; margin: 0; flex-shrink: 0 }
+.intake-actions, .attachment-list { display: grid; gap: 10px }
+.intake-actions button { height: 43px; font-size: 14px; position: relative }
+.intake-actions kbd { position: absolute; right: 14px; font: 12px 'Inter Variable', sans-serif; opacity: .88 }
+.attachment-list > div { display: flex; align-items: center; justify-content: space-between; overflow-wrap: anywhere }
+.print-preview section + section { margin-top: 24px }
+.print-preview strong { color: var(--danger); font-size: 13px }
+.print-preview h3 { margin: 6px 0 }
+.intake-bar h1 { font-size: 22px }
+@media (max-width: 990px) {
+  .intake form, .intake-bottom { column-gap: 24px }
+  .intake-column { column-gap: 10px }
+  .intake-column .entry:has(#intake-locked, #intake-estimate) { grid-column: 1 / -1 }
+  .deadline-hint { align-items: flex-start }
+  .entry label { font-size: 12.5px }
+  .intake-actions kbd { display: none }
+}
+@media (max-width: 740px) {
+  .intake form, .intake-bottom { grid-template-columns: minmax(0, 1fr) }
+  .intake form { max-width: 520px; padding-top: 14px; gap: 16px }
+  .intake-bar { gap: 8px; padding: 9px 12px }
+  .intake-bar h1 { font-size: 19px }
+  .intake-bar select { padding: 0 6px; font-size: 13px }
+  .intake-bar .control { border: 0; padding: 0 5px }
+  .intake-bar .control span { display: none }
+  .intake-column + .intake-column { padding-top: 16px; border-top: 1px solid var(--line) }
+  .demo-hint { align-items: start; font-size: 12px }
+  .entry label { font-size: 13px }
+  .entry :is(input, select, textarea) { font-size: 16px; height: 42px }
+  .intake-actions button { height: 46px }
+  .segments button { font-size: 12.5px }
+  .print-block label { align-items: start; padding-block: 3px }
+  .print-block input { margin-top: 2px }
+}
+@media (max-width: 520px) {
+  .intake-column { grid-template-columns: minmax(0, 1fr) }
+}

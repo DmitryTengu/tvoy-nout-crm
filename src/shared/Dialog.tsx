@@ -19,11 +19,11 @@ export function Dialog({ title, onClose, children, variant = '' }: Props) {
   }, [])
   return (
     <dialog ref={ref} aria-labelledby={id} className={variant}
-      onCancel={event => { event.preventDefault(); onClose() }}
+      onCancel={event => { event.preventDefault(); event.stopPropagation(); onClose() }}
       onClick={event => { if (event.target === event.currentTarget) onClose() }}>
       <div className="dialog-content">
         <header><h2 id={id}>{title}</h2>
-          <button className="icon" aria-label="Закрыть" onClick={onClose}><X /></button>
+          <button type="button" className="icon" aria-label="Закрыть" onClick={onClose}><X /></button>
         </header>
         {children}
       </div>
