@@ -1,10 +1,8 @@
 import { Laptop } from 'lucide-react'
-import { accessories, appearance, brands, devices, issues, masters } from '../demo/catalogs'
-import { repairs } from '../model'
-import { Catalog, Field, SelectField, TextField, type FormFields } from './Fields'
+import { accessories, appearance, brands, devices, issues } from '../demo/catalogs'
+import { Catalog, Field, TextField, type FormFields } from './Fields'
 
 export function DeviceBlock({ form }: { form: FormFields }) {
-  const { data, update } = form
   return <>
     <div className="section-title full"><h2><Laptop />Информация</h2></div>
     <Catalog form={form} name="issue" label="Причина обращения" items={issues}
@@ -24,13 +22,5 @@ export function DeviceBlock({ form }: { form: FormFields }) {
     <TextField form={form} name="estimate" label="Ориентировочная стоимость, BYN" decimal placeholder="0,00" />
     <TextField form={form} name="notes" label="Заметки" full multiline placeholder="Для сотрудников" />
     <TextField form={form} name="message" label="Информация для клиента" full multiline />
-    <SelectField name="repair" label="Тип ремонта" options={repairs} full value={data.repair}
-      onChange={repair => update({ repair })} />
-    {data.repair === 'Компонентный' && <>
-      <SelectField name="master" label="Внешний мастер" full options={masters} empty="Не назначен"
-        value={data.master} onChange={master => update({ master })} />
-      <TextField form={form} name="task" label="Задача мастеру" full multiline />
-      <TextField form={form} name="transfer" label="Передаваемая комплектация" full multiline />
-    </>}
   </>
 }

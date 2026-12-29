@@ -27,15 +27,15 @@ test('Поиск по демонстрационному телефону в м�
   assert.ok(!matches(rows[0], '+375 (00) 000-15-86'))
 })
 
-test('Пересечение филиала, статуса, типа ремонта и периода приёма в Минске', () => {
+test('Пересечение филиала, статуса и периода приёма в Минске', () => {
   const item = rows[2]
   const day = dateKey(item.created)
-  const filters = { from: day, to: day, status: item.status, repair: item.repair }
+  const filters = { from: day, to: day, status: item.status }
   const filter = (branch, changes = {}) => filterOrders([item], branch, { ...filters, ...changes }, '')
   assert.deepEqual(filter('Пушкинская'), [item])
   assert.deepEqual(filter('Михалова'), [])
   assert.deepEqual(filter(allBranches, { status: 'Выдан' }), [])
-  assert.deepEqual(filter(allBranches, { repair: 'Модульный' }), [])
+  assert.deepEqual(filter(allBranches, { repair: 'Модульный' }), [item])
   assert.deepEqual(filter(allBranches, { to: '2026-12-01' }), [])
   assert.deepEqual(filter(allBranches, { from: '2026-12-31' }), [])
   assert.deepEqual(filterOrders(rows, allBranches, emptyFilters, ''), rows)
@@ -60,7 +60,7 @@ test('Числовая сортировка не меняет исходный �
 })
 
 test('Повреждённые предпочтения и дубли столбцов сбрасываются', () => {
-  assert.equal(defaults.length, 22)
+  assert.equal(defaults.length, 21)
   assert.deepEqual(readColumns(defaults), defaults)
   assert.equal(readColumns(defaults.with(2, defaults[1])), defaults)
   assert.equal(readColumns(null), defaults)
@@ -69,7 +69,7 @@ test('Повреждённые предпочтения и дубли столб
 
 test('Создание и смена статуса в памяти не перемещают устройство', async () => {
   const demo = createDemoSource(now)
-  const data = { branch: 'Михалова', client: 'Демо', phone: '', brand: 'A', model: 'B', device: 'ПК', issue: 'Тест', repair: 'Модульный' }
+  const data = { branch: 'Михалова', client: 'Демо', phone: '', brand: 'A', model: 'B', device: 'ПК', issue: 'Тест' }
   const order = await demo.create(data)
   assert.equal(order.id, 1588)
   const changed = await demo.changeStatus(order.id, 'В ремонте')
@@ -77,4 +77,13 @@ test('Создание и смена статуса в памяти не пер�
   assert.equal((await demo.list())[0].status, 'В ремонте')
   await assert.rejects(demo.changeStatus(-1, 'Новый'))
   assert.equal((await createDemoSource(now).list()).length, rows.length)
+})
+
+test('Старый столбец исключается без потери ширины, порядка и видимости остальных', () => {
+  const expected = defaults.with(1, defaults[3]).with(3, { ...defaults[1], width: 257, visible: false })
+  const legacy = expected.toSpliced(1, 0, { key: 'repair', visible: true, width: 170 })
+  assert.deepEqual(readColumns(legacy), expected)
+  assert.equal(readSort({ key: 'repair', ascending: true }), defaultSort)
+  const valid = { key: 'master', ascending: false }
+  assert.deepEqual(readSort(valid), valid)
 })

@@ -1,0 +1,99 @@
+.order-history ol { margin: 0; list-style: none; padding: 0 var(--pad) 24px }
+.history-filter {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 34px;
+  margin-block: 4px;
+  font-size: 12.5px;
+  font-weight: 550;
+  color: var(--ink);
+  border-radius: 4px;
+}
+.history-filter select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0 }
+.history-filter:focus-within { outline: 2px solid var(--primary); outline-offset: 2px }
+.history-filter:hover, .history-filter[data-active=true] { color: var(--primary) }
+.history-filter svg { width: 15px; height: 15px }
+.history-day {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-block: 6px 1px;
+  font-size: 11.5px;
+  font-weight: 550;
+  color: var(--muted);
+}
+.history-day::after { content: ''; height: 1px; background: var(--border); flex: 1 }
+.history-empty { padding-top: 16px; font-size: 13px; color: var(--muted) }
+.history-entry {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) auto;
+  column-gap: 9px;
+  align-items: start;
+  padding: 12px 0;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.history-entry + .history-entry { border-top: 1px solid var(--line) }
+.history-entry .event-icon { width: 16px; height: 16px; margin-top: 2px; color: var(--muted) }
+.history-entry:is([data-kind=payment], [data-kind=comment]) .event-icon { color: var(--primary) }
+.history-entry[data-kind=move] .event-icon { color: var(--ink) }
+.event-text { white-space: pre-wrap }
+.event-text [data-color] { display: inline-block; padding: 2px 6px; margin-left: 6px; border-radius: 5px; font-weight: 560; font-size: 12px }
+[data-kind=reopen] .event-text > div { margin-top: 4px }
+[data-kind=reopen] [data-color]:first-child { margin-left: 0; margin-bottom: 4px }
+.event-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 7px; color: var(--muted); font-size: 11.5px; margin-top: 5px }
+.event-meta time::before { content: '·'; margin-right: 7px }
+.history-entry[data-kind=comment] {
+  margin-block: 6px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  border-radius: var(--radius);
+}
+.history-entry[data-kind=comment] + .history-entry { border-top: 0 }
+.history-entry[data-kind=comment] .event-text { font-weight: 500 }
+.history-entry[data-kind=comment] .icon { margin: -6px -6px 0 0 }
+.history-entry[data-kind=comment] .icon svg { width: 15px; height: 15px }
+.pinned-comment { max-height: 21dvh; overflow-y: auto; scrollbar-width: thin }
+.pinned-comment .history-entry { margin-top: 0; border-color: transparent; background: var(--active) }
+.pinned-comment strong { display: block; font-size: 12px; font-weight: 630; color: var(--hover); margin-bottom: 4px }
+.history-attachment {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) 34px;
+  align-items: center;
+  gap: 9px;
+  margin-block: 8px;
+  font-size: 12.5px;
+  font-weight: 520;
+}
+.history-attachment small { font-size: 11.5px; font-weight: 400 }
+.file-thumb {
+  display: grid;
+  place-items: center;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+  height: 48px;
+}
+.file-thumb svg { width: 22px; height: 22px; color: var(--muted) }
+.file-thumb img { width: 100%; height: 46px; object-fit: cover }
+button.file-thumb:hover { border-color: var(--primary); cursor: zoom-in }
+.file-preview { width: fit-content; max-width: calc(100% - 24px) }
+.file-preview h2 { overflow-wrap: anywhere; max-height: 22dvh; overflow-y: auto }
+.file-preview .dialog-content img { max-height: calc(100dvh - 106px); max-width: 100%; min-height: 0; object-fit: contain }
+@media (max-width: 920px) {
+  .order-history .history-tools { padding-top: 8px }
+  .order-history .history-tools .group-heading { margin-bottom: 6px }
+  .history-filter { min-height: 40px; margin-block: 0 }
+  .order-history .icon { width: 40px; height: 40px }
+  .history-attachment { grid-template-columns: 56px minmax(0,1fr) 40px }
+  .file-thumb { height: 56px }
+  .file-thumb img { height: 54px }
+}
+@media (max-height: 560px) {
+  .order-history { overflow-y: auto; display: block }
+  .order-history ol, .pinned-comment { max-height: none; overflow: visible }
+}

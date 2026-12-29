@@ -1,17 +1,16 @@
 import { allBranches, type BranchFilter } from '../branches/branches.ts'
 import { dateKey, phoneDigits } from '../shared/format.ts'
-import type { Order, Repair, Status } from './model.ts'
+import { statuses, type Order, type Status } from './model.ts'
 import type { Sort } from './table/columns.ts'
 
 export const tabs = ['Все заказы', 'В работе', 'У мастера', 'Ожидают запчасти', 'Готовы к выдаче', 'Просрочены', 'Закрытые'] as const
 export type Tab = typeof tabs[number]
 export interface Filters {
   status: Status | ''
-  repair: Repair | ''
   from: string
   to: string
 }
-export const emptyFilters: Filters = { status: '', repair: '', from: '', to: '' }
+export const emptyFilters: Filters = { status: '', from: '', to: '' }
 const fold = (text: string) => text.toLocaleLowerCase('ru').replaceAll('ё', 'е').trim()
 
 export function matches(order: Order, search: string) {
@@ -29,7 +28,6 @@ export function filterOrders(orders: Order[], branch: BranchFilter, filters: Fil
   return orders.filter(order => {
     if (branch !== allBranches && order.branch !== branch) return false
     if (filters.status && order.status !== filters.status) return false
-    if (filters.repair && order.repair !== filters.repair) return false
     if (filters.from && dateKey(order.created) < filters.from) return false
     if (filters.to && dateKey(order.created) > filters.to) return false
     return matches(order, search)
@@ -37,14 +35,15 @@ export function filterOrders(orders: Order[], branch: BranchFilter, filters: Fil
 }
 
 export const closed = (order: Order) => order.status === 'Выдан'
-export const inProgress = (order: Order) =>
-  !closed(order) && !['Готов к выдаче', 'Без ремонта', 'Отказ от ремонта'].includes(order.status)
+export const activeStatuses = statuses.filter(status =>
+  !['Выдан', 'Готов к выдаче', 'Без ремонта', 'Отказ от ремонта'].includes(status))
+export const inProgress = (order: Order) => activeStatuses.includes(order.status)
 export const overdue = (order: Order, now: number) => inProgress(order) && order.deadline < now
 
 export function inTab(order: Order, tab: Tab, now: number) {
   switch (tab) {
     case 'В работе': return inProgress(order)
-    case 'У мастера': return order.withMaster
+    case 'У мастера': return order.location === 'У мастера'
     case 'Ожидают запчасти': return order.status === 'Ожидает запчасть'
     case 'Готовы к выдаче': return order.status === 'Готов к выдаче'
     case 'Просрочены': return overdue(order, now)

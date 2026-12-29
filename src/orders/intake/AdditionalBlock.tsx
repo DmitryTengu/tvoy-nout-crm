@@ -1,18 +1,17 @@
-import { CalendarDays, ClipboardList, RotateCcw } from 'lucide-react'
+import { CalendarDays, ClipboardList } from 'lucide-react'
 import { branches } from '../../branches/branches'
-import { localMinute, minskInstant, standardDeadline } from '../calendar'
+import { standardDeadline } from '../calendar'
 import { exact } from '../deadline'
 import { schedule } from '../schedule'
 import { managers, technicians, paymentMethods } from '../demo/catalogs'
-import { Field, SelectField, TextField, type FormFields } from './Fields'
+import { SelectField, TextField, type FormFields } from './Fields'
 import { kopecks } from './validation'
 
 export function AdditionalBlock({ form, now }: { form: FormFields; now: number }) {
   const { data, update, errors } = form
-  const auto = localMinute(standardDeadline(now, data.branch || branches[0]))
-  const value = data.deadline ?? auto
-  const days = schedule[data.branch || branches[0]].days
-  const manual = data.deadline !== null && data.deadline !== auto
+  const branch = data.branch || branches[0]
+  const auto = standardDeadline(now, branch)
+  const days = schedule[branch].days
   return <>
     <div className="section-title extra-title full"><h2><ClipboardList />Дополнительно</h2></div>
     <SelectField name="branch" label="Филиал" required options={branches} value={data.branch}
@@ -25,18 +24,8 @@ export function AdditionalBlock({ form, now }: { form: FormFields; now: number }
       value={data.technician} onChange={technician => update({ technician })} />
     <SelectField name="manager" label="Менеджер" options={managers}
       value={data.manager} onChange={manager => update({ manager })} />
-    <Field name="deadline" label="Срок выполнения" full error={errors.deadline}>
-      <div className="deadline-edit">
-        <div className="deadline-picker">
-          <input type="datetime-local" name="deadline" id="intake-deadline" value={value}
-            aria-invalid={!!errors.deadline} aria-describedby={errors.deadline ? 'error-deadline' : undefined}
-            onChange={e => update({ deadline: e.target.value === auto ? null : e.target.value })} />
-          {Number.isFinite(minskInstant(value)) && <div aria-hidden="true">{exact(minskInstant(value))}<CalendarDays /></div>}
-        </div>
-        {manual ? <button className="text-button" type="button" onClick={() => update({ deadline: null, reason: '' })}>
-          <RotateCcw />Сбросить</button> : <span>{days} рабочих дней · Минск</span>}
-      </div>
-    </Field>
-    {manual && <TextField form={form} name="reason" label="Причина изменения срока" placeholder="Необязательно" full />}
+    <p className="deadline-hint full"><CalendarDays />
+      <span>Срок до {exact(auto)} · <span className="deadline-duration">{days} рабочих дней по Минску</span></span>
+    </p>
   </>
 }

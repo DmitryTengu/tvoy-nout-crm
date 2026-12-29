@@ -1,5 +1,5 @@
 import type { Branch } from '../../branches/branches.ts'
-import type { Contact, Equipment, Intake, Repair, Status } from '../model.ts'
+import type { Contact, Equipment, Intake, Location, Status } from '../model.ts'
 
 export interface Item {
   id: number
@@ -19,53 +19,56 @@ export interface Payment {
   by: string
 }
 
-export const moves = ['Передано курьеру', 'Получено мастером', 'Возвращается от мастера', 'Получено в сервисе'] as const
-export type Move = typeof moves[number]
+export type MasterTerms = { master: string | null; masterCost: number | null }
 
-export interface ComponentData {
-  sentAt: number | null
-  returnedAt: number | null
-  partOnly: boolean
-  masterDiagnosis: string
-  preliminary: number | null
-  finalCost: number | null
-  result: string
-  masterWarranty: string
-  masterComment: string
+export interface Issue {
+  at: number
+  by: string
+  // Неизменные условия только для впервые выданных строк.
+  items: { id: number; name: string; months: number; until: string | null }[]
 }
-export interface Activity {
+
+export type EventDetails =
+  | { kind: 'comment'; commentId: number }
+  | { kind: 'file'; files: File[] }
+  | { kind: 'master'; before: MasterTerms; after: MasterTerms }
+  | { kind: 'reopen'; from: 'Выдан'; status: Status; reason: string }
+  | { kind: 'move' }
+  | { kind?: 'item' | 'money' | 'payment' | 'deadline' }
+
+export type Activity = EventDetails & {
   at: number
   by: string
   text: string
   status?: Status
-  kind?: 'comment' | 'file' | 'money' | 'move' | 'item'
 }
-export interface OrderDetailsData extends ComponentData {
+export interface OrderDetailsData extends MasterTerms {
   acceptedBy: string
   items: Item[]
   payments: Payment[]
   activity: Activity[]
+  pinnedCommentId: number | null
   diagnosis: string
   closedAt: number | null
-  movement: Move | null
+  issues: Issue[]
 }
 
 type Device = Equipment & Pick<Intake, 'issue' | 'appearance' | 'accessories' | 'estimate' | 'notes' | 'message'> & {
   diagnosis: string
 }
-type Additional = Pick<Intake, 'kind' | 'manager' | 'technician'> & {
-  branch: Branch; repair: Repair; deadline: number; location: string
+export type Additional = Pick<Intake, 'kind' | 'manager' | 'technician'> & MasterTerms & {
+  branch: Branch; deadline: number; location: Location; reason?: string
 }
-export type ComponentEdit = ComponentData & Pick<Intake, 'master' | 'task' | 'transfer'>
+
 export type OrderCommand =
   | { type: 'status'; status: Status }
   | { type: 'comment'; text: string }
+  | { type: 'pin'; commentId: number | null }
   | { type: 'files'; files: File[] }
   | { type: 'item'; item: Item }
   | { type: 'remove'; id: number }
   | { type: 'pay'; amount: number; method: Payment['method'] }
-  | { type: 'move'; step: Move }
-  | { type: 'component'; data: ComponentEdit }
+  | { type: 'reopen'; status: Status; reason?: string }
   | { type: 'contact'; data: Contact }
   | { type: 'device'; data: Device }
   | { type: 'additional'; data: Additional }

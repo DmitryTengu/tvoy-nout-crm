@@ -32,7 +32,10 @@ export function paymentRows(order: Order) {
   return rows
 }
 
-export function finance(order: Pick<Order, 'items' | 'payments' | 'advance' | 'finalCost'>) {
+export const pendingCost = (order: Pick<Order, 'master' | 'masterCost'>) =>
+  !!order.master && order.masterCost === null
+
+export function finance(order: Pick<Order, 'items' | 'payments' | 'advance' | 'masterCost'>) {
   let services = 0, products = 0, discounts = 0, parts = 0
   for (const item of order.items) {
     const gross = lineTotal(item) + item.discount
@@ -44,7 +47,7 @@ export function finance(order: Pick<Order, 'items' | 'payments' | 'advance' | 'f
     discounts += item.discount
   }
   const total = amount(amount(services + products) - discounts)
-  const master = amount(order.finalCost ?? 0)
+  const master = amount(order.masterCost ?? 0)
   const cost = amount(parts + master)
   const paid = amount(order.payments.reduce((sum, p) => sum + amount(p.amount), amount(order.advance ?? 0)))
   return { services, products, discounts, parts, master, total, cost, paid, margin: total - cost,
@@ -54,4 +57,12 @@ export function finance(order: Pick<Order, 'items' | 'payments' | 'advance' | 'f
 export function recalculate(order: Order): Order {
   const { total, cost, debt, margin } = finance(order)
   return { ...order, total, cost, debt, margin }
+}
+
+const percent = new Intl.NumberFormat('ru-BY', { maximumFractionDigits: 2 })
+
+export function marginPercent({ total, margin }: Pick<Order, 'total' | 'margin'>) {
+  if (!total) return '—'
+  const value = margin / total * 100
+  return Number.isFinite(value) ? percent.format(value) + ' %' : '—'
 }

@@ -1,6 +1,6 @@
 import { money } from '../../shared/format'
-import { InfoBlock, Input, type Props } from './Editor'
-import { optionalMoney, priceText, value } from './editor'
+import { InfoBlock, Input, type Props } from './OrderEditor'
+import { optionalMoney, priceText, value } from './orderEditorUtils'
 
 const fields = [
   ['issue', 'Причина обращения'], ['appearance', 'Внешний вид'], ['device', 'Тип устройства'],

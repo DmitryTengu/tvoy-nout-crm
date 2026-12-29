@@ -57,7 +57,7 @@ dialog.order-details {
   grid-template-rows: auto minmax(0, 1fr);
   grid-template-columns: minmax(0, 1fr);
 }
-.order-history > div { padding: 16px var(--pad) 6px }
+.history-tools { padding: 16px var(--pad) 0 }
 .order-history .group-heading { margin-bottom: 15px }
 .order-history .group-heading svg { width: 18px; height: 18px }
 .comment-box { position: relative; display: flex }
@@ -75,14 +75,6 @@ dialog.order-details {
 }
 .comment-box textarea { padding-right: 38px; max-height: 25dvh; min-height: 48px; border-color: var(--line); resize: none }
 .comment-box .icon { position: absolute; top: 10px; right: 4px; color: var(--primary) }
-.order-history ol { margin: 0; list-style: none; padding: 0 var(--pad) 24px }
-.order-history li { padding: 16px 0; border-bottom: 1px solid var(--line); font-size: 13px; overflow-wrap: anywhere }
-.order-history li div { white-space: pre-wrap }
-.order-history [data-color] { display: inline-block; padding: 3px 7px; margin-left: 7px; border-radius: 5px; font-weight: 560; font-size: 12px }
-.order-history small { display: flex; gap: 2px 6px; justify-content: space-between; flex-wrap: wrap; margin-top: 6px; font-size: 11.5px; white-space: normal }
-.order-history [data-kind=comment] small { color: var(--primary); font-weight: 530 }
-.order-history time { color: var(--muted); font-weight: 400 }
-
 .ledger { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius); scrollbar-width: thin }
 .ledger table { display: table; width: 100%; table-layout: auto }
 .ledger :is(th,td) { position: static; border-right: 0; height: 44px; padding: 6px 12px }
@@ -128,21 +120,43 @@ dialog.order-details {
 .finance-view dl div:last-child dt { color: var(--text) }
 .finance-view dd { font-variant-numeric: tabular-nums }
 .finance-view > p { align-self: end; padding-bottom: 10px }
-.component-view .info-block { margin-top: 28px }
-.component-view .where { color: var(--primary); font-weight: 570; font-size: 14px }
-.move-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 }
-.move-actions .control[aria-pressed=true] { color: var(--hover); border-color: var(--primary); background: var(--active); opacity: 1 }
-.move-actions button[aria-pressed=true] svg { color: inherit }
-.order-files ul { list-style: none; padding: 0; margin-top: 20px; display: grid; gap: 20px; grid-template-columns: repeat(auto-fill, minmax(min(230px, 100%), 1fr)) }
-.order-files li { overflow-wrap: anywhere }
-.file-thumb { width: 100%; display: grid; place-items: center; background: var(--soft); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; margin-bottom: 10px; height: 170px }
-button.file-thumb:hover { border-color: var(--primary); cursor: zoom-in }
-.file-preview { width: fit-content; max-width: calc(100% - 24px) }
-.file-preview h2 { overflow-wrap: anywhere }
-.file-preview img { max-height: calc(100dvh - 106px); max-width: 100%; object-fit: contain }
-.file-thumb img { width: 100%; height: 168px; object-fit: contain }
-.order-files li svg { height: 32px; width: 32px; color: var(--muted) }
-
+.cost-warning { padding: 8px 10px; margin-block: 10px; background: var(--soft); border-left: 3px solid #d59a13 }
+.order-editor label small { color: var(--muted); font-weight: 400; font-size: 12px }
+.order-editor .form-grid { align-items: start }
+.deadline-control { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: end }
+.deadline-control label { flex: 1 1 230px; min-width: 0 }
+.deadline-picker { position: relative; min-width: 0 }
+.deadline-picker > span {
+  position: absolute;
+  inset: 1px;
+  pointer-events: none;
+  padding: 0 10px;
+  border-radius: var(--radius);
+  background: var(--bg);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 14px;
+  font-weight: 420;
+}
+.deadline-picker:focus-within > span { display: none }
+.deadline-control .text-button { font-size: 13px; min-height: 39px }
+.deadline-control svg { width: 15px; height: 15px }
+@supports (appearance: base-select) {
+  .order-editor select:is([name=master], [name=location]),
+  .order-editor select:is([name=master], [name=location])::picker(select) { appearance: base-select }
+  .order-editor select::picker(select) {
+    color: var(--text);
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 4px;
+    box-shadow: var(--shadow);
+  }
+  .order-editor option { padding: 9px; border-radius: 4px; cursor: pointer }
+  .order-editor option:hover { background: var(--neutral) }
+  .order-editor option:checked { color: var(--hover); background: var(--active) }
+}
 @media (max-width: 1260px) {
   .ledger :is(th,td) { padding-inline: 8px }
   .order-heading { gap: 12px }
@@ -164,7 +178,6 @@ button.file-thumb:hover { border-color: var(--primary); cursor: zoom-in }
   .order-actions { margin: 0 }
   .order-heading { padding-bottom: 10px }
   .order-history ol { padding-bottom: 40px }
-  .order-history small { font-size: 12px }
 }
 @media (max-width: 720px) {
   dialog.order-details { --pad: 14px }
@@ -172,16 +185,16 @@ button.file-thumb:hover { border-color: var(--primary); cursor: zoom-in }
   .order-heading h1 { font-size: 17px }
   .order-heading .order-total { font-size: 15px }
   .order-heading .status, .order-heading .history-switch { order: 1; font-size: 12px }
-  .order-heading .history-switch { height: 32px; padding: 0 8px }
+  .order-heading .status { height: 38px }
+  .order-heading .history-switch { height: 38px; padding: 0 8px }
   .order-actions { margin-left: auto; gap: 3px }
-  .order-actions .control { border: none; width: 30px; padding: 0 }
+  .order-actions .control { border: none; width: 38px; height: 40px; padding: 0 }
   .order-actions svg { width: 18px; height: 18px }
-  .order-top .order-tabs { height: auto; display: grid; grid-template-columns: 1fr 1.4fr; gap: 0 12px }
-  .order-top .order-tabs button { height: 38px; font-size: 12px }
+  .order-top .order-tabs { gap: 10px; height: 44px }
+  .order-top .order-tabs button { flex: 1; font-size: 13px }
   .order-body { gap: 20px; padding-top: 14px }
   .info-columns, .finance-view { grid-template-columns: minmax(0,1fr); gap: 20px }
   .order-body dl div { font-size: 13px }
-  .move-actions { display: grid }
   .order-editor .form-grid { grid-template-columns: minmax(0,1fr) }
   .order-editor .form-grid input { max-width: 100% }
   .totals { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 8px 12px 12px }
@@ -192,9 +205,11 @@ button.file-thumb:hover { border-color: var(--primary); cursor: zoom-in }
   .ledger th { white-space: normal; font-size: 11.5px }
   .ledger .item-name { min-width: 114px; gap: 5px }
   .ledger .item-tools { padding-right: 4px }
-  .item-tools .icon { width: 26px }
+  .item-tools .icon { width: 30px }
 }
 @media (max-width: 600px) {
+  .ledger .icon, .group-heading .icon { width: 40px; height: 40px }
+  .ledger-action .text-button { min-height: 40px }
   .ledger table, .ledger tbody { display: block }
   .ledger thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
   .ledger tbody tr { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 12px; padding: 12px }

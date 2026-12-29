@@ -7,19 +7,23 @@ import { OrderPayments } from './OrderPayments'
 import { OrderDeviceInfo } from './OrderDeviceInfo'
 import { OrderClientInfo } from './OrderClientInfo'
 import { OrderAdditionalInfo } from './OrderAdditionalInfo'
-import { ComponentRepair } from './ComponentRepair'
 import { OrderFinance } from './OrderFinance'
-import { OrderFiles } from './OrderFiles'
-import type { Props } from './Editor'
+import { useMobile } from '../../shared/useMobile'
+import type { HistoryFilter } from './history'
+import { OrderSummary } from './OrderSummary'
+import type { Props } from './OrderEditor'
 import type { Dispatch } from './types'
 import './details.css'
 
-const tabs = ['Общая информация', 'Компонентный ремонт', 'Финансы', 'Файлы'] as const
+const tabs = ['Общая информация', 'Финансы'] as const
+const shortTabs = ['Основное', 'Финансы']
 type Tab = typeof tabs[number]
 
-export function OrderDetails({ order, send, close, canViewFinance, notice }: Props & {
-  close: () => void; canViewFinance: boolean; notice: string
+export function OrderDetails({ order, send, close, canViewFinance, notice, now }: Props & {
+  close: () => void; canViewFinance: boolean; notice: string; now: number
 }) {
+  const mobile = useMobile()
+  const [filter, setFilter] = useState<HistoryFilter>('Все события')
   const dialog = useRef<HTMLDialogElement>(null)
   const [tab, setTab] = useState<Tab>(tabs[0])
   const [history, setHistory] = useState(false)
@@ -55,18 +59,20 @@ export function OrderDetails({ order, send, close, canViewFinance, notice }: Pro
     onCancel={e => { e.preventDefault(); close() }}>
     <div className="order-top">
       <OrderHeader order={order} send={run} close={close} history={history} toggle={() => setHistory(!history)}
-        files={() => select('Файлы')} comment={() => {
+        files={() => { setHistory(true); setFilter('Вложения') }} comment={() => {
+          setFilter('Все события')
           setHistory(true)
           requestAnimationFrame(() => dialog.current?.querySelector<HTMLTextAreaElement>('#order-comment')?.focus())
         }} />
+      <OrderSummary order={order} now={now} />
       <div className="tabs order-tabs">
-        {tabs.map(name => (name !== 'Финансы' || canViewFinance) &&
-          <button key={name} aria-label={name} onClick={() => select(name)} aria-pressed={tab === name}>{name}
-            {name === 'Файлы' && order.attachments.length > 0 && <span>{order.attachments.length}</span>}
+        {tabs.map((name, i) => (name !== 'Финансы' || canViewFinance) &&
+          <button key={name} onClick={() => select(name)} aria-pressed={tab === name}>
+            {mobile ? shortTabs[i] : name}
           </button>)}
       </div>
     </div>
-    <OrderHistory order={order} send={run} />
+    <OrderHistory order={order} send={run} filter={filter} setFilter={setFilter} />
     <div className="order-body" key={tab} tabIndex={0} aria-label={tab}>
       {tab === 'Общая информация' && <>
         <OrderItems {...props} />
@@ -79,9 +85,7 @@ export function OrderDetails({ order, send, close, canViewFinance, notice }: Pro
           </div>
         </div>
       </>}
-      {tab === 'Компонентный ремонт' && <ComponentRepair {...props} run={run} />}
       {tab === 'Финансы' && canViewFinance && <OrderFinance order={order} />}
-      {tab === 'Файлы' && <OrderFiles order={order} send={run} />}
     </div>
     {error ? <div className="toast" role="alert">{error}<button onClick={() => setError('')} aria-label="Скрыть ошибку"><X /></button></div>
       : notice && <div className="toast" role="status">{notice}</div>}
