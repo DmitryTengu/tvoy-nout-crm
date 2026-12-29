@@ -9,23 +9,17 @@ import { initialDraft, toIntake } from '../src/orders/intake/validation.ts'
 import { applyCommand } from '../src/orders/details/operations.ts'
 import { historyView, timeline } from '../src/orders/details/history.ts'
 import { finance, marginPercent } from '../src/orders/details/finance.ts'
-import { masterDuration, formatDuration } from '../src/orders/details/masterTime.ts'
 import { overdue } from '../src/orders/query.ts'
 
 const midnight = minskInstant('2027-01-01T00:00')
 const data = toIntake({
   ...initialDraft(branches[0]), client: 'Демо', phone: '+375 (00) 000-00-01', device: 'ПК',
   issue: 'Нет изображения', accessories: 'Коробка', advance: '10,00', payment: 'Наличные',
-  repair: 'Компонентный', master: 'Мастер 1', transfer: 'Плата',
 })
 const order = createOrder(data, [], 1, midnight - 60_000)
 const item = { ...catalog.port, employee: 'Тест', quantity: 2, discount: 1000, id: 0 }
 const withParts = applyCommand(order, { type: 'item', item }, midnight - 1)
 const paid = applyCommand(withParts, { type: 'pay', amount: 1200, method: 'Наличные' }, midnight)
-const component = {
-  master: 'Мастер 1', task: '', transfer: 'Плата', partOnly: true, sentAt: null, returnedAt: null,
-  agreedPrice: 4200, preliminary: 1700, finalCost: 1100, masterDiagnosis: '', result: '', masterWarranty: '', masterComment: '',
-}
 const entries = (order, filter) => historyView(order, filter).days.flatMap(([, events]) => events)
 
 test('Маржа учитывает скидку, отрицательные значения и нулевую стоимость', () => {
@@ -36,9 +30,8 @@ test('Маржа учитывает скидку, отрицательные з�
   assert.equal(marginPercent(order), '—')
 })
 
-test('Цена для клиента и оценка мастера не меняют начисления, оплата не меняет маржу', () => {
-  const repair = applyCommand(paid, { type: 'component', data: component }, midnight + 1)
-  assert.equal(repair.agreedPrice, 4200)
+test('Изменение стоимости мастера влияет на маржу, оплата не меняет маржу', () => {
+  const repair = applyCommand(paid, { type: 'additional', data: { ...paid, master: 'm1', masterCost: 1100 } }, midnight + 1)
   assert.equal(repair.total, 4000)
   assert.equal(repair.cost, 3500)
   assert.equal(repair.debt, 1800)
@@ -47,10 +40,7 @@ test('Цена для клиента и оценка мастера не мен�
   assert.equal(complete.debt, 0)
   assert.equal(finance(complete).paid, 4000)
   assert.equal(marginPercent(complete), '12,5 %')
-  const changed = applyCommand(complete, { type: 'component', data: { ...component, agreedPrice: 0 } }, midnight + 3)
-  assert.equal(changed.agreedPrice, 0)
-  assert.equal(changed.cost, 3500)
-  assert.throws(() => applyCommand(repair, { type: 'component', data: { ...component, agreedPrice: -1 } }, midnight + 4))
+  assert.throws(() => applyCommand(repair, { type: 'additional', data: { ...repair, masterCost: -1 } }, midnight + 4))
 })
 
 test('Разделитель дня по Минску, в платежах только предоплата и оплата', () => {
@@ -101,22 +91,4 @@ test('Выданный заказ сохраняет закрепление и �
   assert.throws(() => applyCommand(locked, { type: 'pin', commentId: null }, midnight + 3))
   assert.throws(() => applyCommand(locked, { type: 'files', files: [new File(['test'], 'пример.txt')] }, midnight + 3))
   assert.equal(overdue(locked, order.deadline + 1), false)
-})
-
-test('У мастера учитывается только последнее фактическое пребывание без транспортировки', () => {
-  const move = (o, step, minutes) => applyCommand(o, { type: 'move', step }, midnight + minutes * 60_000)
-  const courier = move(order, 'Передано курьеру', 0)
-  assert.equal(masterDuration(courier, midnight + 1000), null)
-  const received = move(courier, 'Получено мастером', 45)
-  assert.equal(formatDuration(masterDuration(received, midnight + 45 * 60_000)), 'Менее минуты')
-  assert.equal(formatDuration(masterDuration(received, midnight + 1550 * 60_000)), '1 дн. 1 ч 5 мин')
-  assert.equal(overdue(received, order.deadline + 1), true)
-  const back = move(received, 'Возвращается от мастера', 110)
-  const returned = move(back, 'Получено в сервисе', 120)
-  assert.equal(masterDuration(returned, midnight + 250 * 60_000), 65 * 60_000)
-  const again = move(returned, 'Получено мастером', 200)
-  const direct = move(again, 'Получено в сервисе', 230)
-  assert.equal(formatDuration(masterDuration(direct, midnight + 250 * 60_000)), '30 мин')
-  assert.equal(direct.status, order.status)
-  assert.equal(direct.deadline, order.deadline)
 })

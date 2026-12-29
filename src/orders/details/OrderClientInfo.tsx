@@ -2,8 +2,8 @@ import { contactOf } from '../demo/clients'
 import { phoneDigits } from '../../shared/format'
 import { maskPhone } from '../intake/validation'
 import type { Contact } from '../model'
-import { InfoBlock, Input, type Props } from './Editor'
-import { value } from './editor'
+import { InfoBlock, Input, type Props } from './OrderEditor'
+import { value } from './orderEditorUtils'
 
 export function OrderClientInfo({ order, send }: Props) {
   const person = order.clientType === 'Физическое лицо'

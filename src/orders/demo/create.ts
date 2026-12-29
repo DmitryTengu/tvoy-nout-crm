@@ -3,15 +3,6 @@ import { currentUser } from '../../app/user.ts'
 import { standardDeadline } from '../calendar.ts'
 import type { Intake, Order } from '../model.ts'
 
-export function deadlines(created: number, data: Pick<Intake, 'branch' | 'customDeadline' | 'reason'>) {
-  const from = standardDeadline(created, data.branch)
-  const deadline = data.customDeadline ?? from
-  const history = deadline === from ? [] : [
-    { at: created, by: currentUser, from, to: deadline, reason: data.reason },
-  ]
-  return { deadline, history }
-}
-
 export function createOrder(data: Intake, orders: Order[], id: number, created: number): Order {
   const previous = orders.find(item => item.id === data.previousId)
   for (const related of [data.originalId, data.previousId]) {
@@ -27,10 +18,10 @@ export function createOrder(data: Intake, orders: Order[], id: number, created: 
     at: created, by: currentUser, kind: 'file', text: 'Вложения при приёмке', files: data.attachments,
   })
   return {
-    ...data, id, created, updated: created, ...deadlines(created, data),
+    ...data, id, created, updated: created, deadline: standardDeadline(created, data.branch), history: [],
     ...details,
     clientId: data.clientId ?? id, deviceId: previous?.deviceId ?? id,
-    location: data.branch, withMaster: false, status: 'Новый',
+    location: data.branch, status: 'Новый',
     total: 0, debt: 0, cost: 0, margin: 0,
   }
 }

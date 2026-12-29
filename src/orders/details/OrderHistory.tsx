@@ -1,5 +1,5 @@
 import { useRef, useState, useLayoutEffect } from 'react'
-import { ArrowLeftRight, BadgeCheck, Banknote, ChevronDown, CirclePlus, Clock3, Funnel, MessageSquareText,
+import { ArrowLeftRight, BadgeCheck, RotateCcw, Banknote, ChevronDown, CirclePlus, Clock3, Funnel, MessageSquareText,
   Paperclip, Pin, PinOff, SendHorizontal, Tag, UserRound, Wallet } from 'lucide-react'
 import { date, time } from '../../shared/format'
 import { statusColors } from '../model'
@@ -7,12 +7,12 @@ import { closed } from '../query'
 import { FileButton, HistoryAttachments } from './HistoryAttachments'
 import { historyFilters, historyView, type HistoryFilter } from './history'
 import type { Activity, Dispatch } from './types'
-import type { Props } from './Editor'
+import type { Props } from './OrderEditor'
 import './history.css'
 
 const icons = {
   comment: MessageSquareText, file: Paperclip, item: Tag, move: ArrowLeftRight,
-  money: Wallet, payment: Banknote, deadline: Clock3,
+  reopen: RotateCcw, money: Wallet, master: Wallet, payment: Banknote, deadline: Clock3,
 }
 
 function EventEntry({ event, pinned, pin }: {
@@ -28,7 +28,12 @@ function EventEntry({ event, pinned, pin }: {
     <div>
       {pinned && <strong>Закреплено</strong>}
       <div className="event-text">{event.text}
-        {event.status && <span data-color={statusColors[event.status]}>{event.status}</span>}
+        {event.kind === 'reopen' && <div>
+          <span data-color={statusColors[event.from]}>{event.from}</span> →
+          <span data-color={statusColors[event.status]}>{event.status}</span>
+          {event.reason && <div>{event.reason}</div>}
+        </div>}
+        {event.kind !== 'reopen' && event.status && <span data-color={statusColors[event.status]}>{event.status}</span>}
       </div>
       {event.kind === 'file' && <HistoryAttachments files={event.files} />}
       <div className="event-meta">{event.by}

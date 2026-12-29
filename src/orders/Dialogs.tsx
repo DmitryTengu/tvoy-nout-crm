@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { branchOptions, type BranchFilter } from '../branches/branches'
 import { Dialog } from '../shared/Dialog'
-import { repairs, statuses, type Repair, type Status } from './model'
+import { statuses, type Status } from './model'
 import type { Filters } from './query'
 
 interface Close { onClose: () => void }
@@ -27,12 +27,6 @@ export function FilterDialog({ filters, branch, onClose, apply, reset }: Close &
           <select value={values.status} onChange={e => setValues({ ...values, status: e.target.value as Status })}>
             <option value="">Все статусы</option>
             {statuses.map(item => <option key={item}>{item}</option>)}
-          </select>
-        </label>
-        <label className="full">Тип ремонта
-          <select value={values.repair} onChange={e => setValues({ ...values, repair: e.target.value as Repair })}>
-            <option value="">Все типы</option>
-            {repairs.map(item => <option key={item}>{item}</option>)}
           </select>
         </label>
         <label>Дата приёма с<input type="date" value={values.from} onChange={e => setValues({ ...values, from: e.target.value })} /></label>
