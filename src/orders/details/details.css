@@ -1,0 +1,232 @@
+dialog.order-details {
+  position: fixed;
+  inset: 0;
+  margin: 0;
+  width: 100%;
+  height: 100dvh;
+  border: 0;
+  border-radius: 0;
+  overflow: hidden;
+  --pad: clamp(18px, 1.8vw, 36px);
+}
+.order-details::backdrop { background: var(--bg) }
+.order-details[open] {
+  display: grid;
+  grid-template-columns: max(265px, 25%) minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-areas: "history top" "history body";
+}
+.order-top { grid-area: top; min-width: 0; background: var(--bg); z-index: 1 }
+.order-heading, .order-actions, .group-heading { display: flex; align-items: center }
+.order-heading { padding: 14px var(--pad) 7px; gap: 18px; flex-wrap: wrap }
+.order-heading h1 { font-size: 21px; outline: none }
+.order-total { color: var(--ink); font-size: 19px; font-weight: 540; letter-spacing: -.4px }
+.order-heading .status { height: 32px; font-size: 13px; padding-inline: 11px }
+.status select:disabled { cursor: default }
+.order-actions { gap: 8px; margin-left: auto }
+.order-actions .control { height: 34px; padding: 0 11px; font-size: 13px }
+.order-actions .control:last-child { padding: 0 8px }
+.order-heading .history-switch { display: none }
+.order-top .order-tabs { height: 48px; padding: 0 var(--pad); gap: 24px }
+.order-body, .order-history ol {
+  overflow: auto;
+  overscroll-behavior: contain;
+  outline-offset: -2px;
+  scrollbar-color: var(--border) transparent;
+  scrollbar-width: thin;
+}
+.order-body {
+  grid-area: body;
+  padding: 20px var(--pad) 42px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  font-size: 13px;
+}
+.order-body > * { flex: none }
+.order-body h3 { font-size: 15px; letter-spacing: -.15px }
+.group-heading { min-height: 30px; gap: 4px; margin-bottom: 10px }
+.group-heading > :first-child { margin-right: auto }
+.group-heading .icon { width: 30px; height: 30px }
+.group-heading svg, .ledger svg, .order-actions svg { width: 16px; height: 16px }
+.order-history {
+  grid-area: history;
+  background: var(--side);
+  border-right: 1px solid var(--line);
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+}
+.history-tools { padding: 16px var(--pad) 0 }
+.order-history .group-heading { margin-bottom: 15px }
+.order-history .group-heading svg { width: 18px; height: 18px }
+.comment-box { position: relative; display: flex }
+.comment-box textarea, .order-editor textarea {
+  width: 100%;
+  resize: vertical;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 420;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 9px 10px;
+}
+.comment-box textarea { padding-right: 38px; max-height: 25dvh; min-height: 48px; border-color: var(--line); resize: none }
+.comment-box .icon { position: absolute; top: 10px; right: 4px; color: var(--primary) }
+.ledger { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius); scrollbar-width: thin }
+.ledger table { display: table; width: 100%; table-layout: auto }
+.ledger :is(th,td) { position: static; border-right: 0; height: 44px; padding: 6px 12px }
+.ledger tr > :first-child { position: static; border-right: 0; padding-left: 12px }
+.ledger th { height: 38px; font-size: 12px; font-weight: 570 }
+.ledger tbody tr:last-child td { border-bottom: 0 }
+.ledger tr > :nth-child(n+5), .ledger tr > :last-child { text-align: right }
+.ledger table[aria-label=Платежи] tr > :nth-child(5) { text-align: left }
+.ledger tr > .ledger-empty { text-align: left; color: var(--muted); font-size: 13px }
+.ledger .item-tools { width: 1%; padding: 4px 8px 4px 0 }
+.item-tools .icon { width: 30px; height: 30px }
+.item-tools button:last-child:hover { color: var(--danger) }
+.item-name { display: flex; align-items: center; gap: 8px; white-space: normal; min-width: 150px }
+.item-name svg { color: var(--muted) }
+.ledger-action {
+  position: sticky;
+  left: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px 18px;
+  min-height: 43px;
+  padding: 4px 12px;
+  border-top: 1px solid var(--line);
+}
+.ledger-action .text-button { padding: 0; font-size: 13px; font-weight: 580; gap: 5px; height: 34px }
+.totals { color: var(--muted); font-size: 12px; justify-content: flex-end; padding-block: 7px }
+.totals .text-button { margin-right: auto }
+.totals span { display: inline-flex; gap: 5px; align-items: baseline }
+.totals b { color: var(--text); font-weight: 580; font-size: 13px }
+.info-columns, .finance-view { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 30px clamp(26px, 3vw, 60px) }
+.info-block .group-heading { margin-bottom: 2px }
+.info-block .icon { border: 1px solid var(--line) }
+.info-block + .info-block { margin-top: 26px }
+.order-body dl div { grid-template-columns: minmax(0, 44%) minmax(0, 1fr); font-size: 13px; padding: 10px 0 }
+.order-body dd { white-space: pre-wrap }
+.order-editor { width: min(540px, calc(100% - 24px)) }
+.order-editor .editor-error { font-size: 13px; padding: 10px 18px; background: var(--danger-bg) }
+.order-editor .form-grid { grid-template-rows: none; grid-auto-rows: max-content }
+.finance-view h3 { margin-bottom: 12px }
+.finance-view dl div { grid-template-columns: 1fr auto }
+.finance-view dl div:last-child { border-bottom: none; font-weight: 620 }
+.finance-view dl div:last-child dt { color: var(--text) }
+.finance-view dd { font-variant-numeric: tabular-nums }
+.finance-view > p { align-self: end; padding-bottom: 10px }
+.cost-warning { padding: 8px 10px; margin-block: 10px; background: var(--soft); border-left: 3px solid #d59a13 }
+.order-editor label small { color: var(--muted); font-weight: 400; font-size: 12px }
+.order-editor .form-grid { align-items: start }
+.deadline-control { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: end }
+.deadline-control label { flex: 1 1 230px; min-width: 0 }
+.deadline-picker { position: relative; min-width: 0 }
+.deadline-picker > span {
+  position: absolute;
+  inset: 1px;
+  pointer-events: none;
+  padding: 0 10px;
+  border-radius: var(--radius);
+  background: var(--bg);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 14px;
+  font-weight: 420;
+}
+.deadline-picker:focus-within > span { display: none }
+.deadline-control .text-button { font-size: 13px; min-height: 39px }
+.deadline-control svg { width: 15px; height: 15px }
+@supports (appearance: base-select) {
+  .order-editor select:is([name=master], [name=location]),
+  .order-editor select:is([name=master], [name=location])::picker(select) { appearance: base-select }
+  .order-editor select::picker(select) {
+    color: var(--text);
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 4px;
+    box-shadow: var(--shadow);
+  }
+  .order-editor option { padding: 9px; border-radius: 4px; cursor: pointer }
+  .order-editor option:hover { background: var(--neutral) }
+  .order-editor option:checked { color: var(--hover); background: var(--active) }
+}
+@media (max-width: 1260px) {
+  .ledger :is(th,td) { padding-inline: 8px }
+  .order-heading { gap: 12px }
+  .order-top .order-tabs { gap: 18px }
+  .order-body dl div { font-size: 12.5px }
+}
+@media (max-width: 1050px) {
+  .order-heading { gap: 10px }
+  .order-actions .control span { display: none }
+  .order-actions .control { padding: 0 8px }
+  .order-top .order-tabs { gap: 14px }
+}
+@media (max-width: 920px) {
+  .order-details[open] { grid-template-areas: "top" "body"; grid-template-columns: minmax(0, 1fr) }
+  .order-history { display: none; grid-area: body; border: 0 }
+  .order-details[data-history=true] .order-history { display: grid }
+  .order-details[data-history=true] :is(.order-body,.order-tabs) { display: none }
+  .order-heading .history-switch { display: inline-flex; height: 34px; margin-left: auto }
+  .order-actions { margin: 0 }
+  .order-heading { padding-bottom: 10px }
+  .order-history ol { padding-bottom: 40px }
+}
+@media (max-width: 720px) {
+  dialog.order-details { --pad: 14px }
+  .order-heading { gap: 10px 8px; padding-top: 10px }
+  .order-heading h1 { font-size: 17px }
+  .order-heading .order-total { font-size: 15px }
+  .order-heading .status, .order-heading .history-switch { order: 1; font-size: 12px }
+  .order-heading .status { height: 38px }
+  .order-heading .history-switch { height: 38px; padding: 0 8px }
+  .order-actions { margin-left: auto; gap: 3px }
+  .order-actions .control { border: none; width: 38px; height: 40px; padding: 0 }
+  .order-actions svg { width: 18px; height: 18px }
+  .order-top .order-tabs { gap: 10px; height: 44px }
+  .order-top .order-tabs button { flex: 1; font-size: 13px }
+  .order-body { gap: 20px; padding-top: 14px }
+  .info-columns, .finance-view { grid-template-columns: minmax(0,1fr); gap: 20px }
+  .order-body dl div { font-size: 13px }
+  .order-editor .form-grid { grid-template-columns: minmax(0,1fr) }
+  .order-editor .form-grid input { max-width: 100% }
+  .totals { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 8px 12px 12px }
+  .totals span { justify-content: space-between }
+}
+@media (min-width: 601px) and (max-width: 1130px) {
+  .ledger :is(th,td) { padding-inline: 6px; font-size: 12px }
+  .ledger th { white-space: normal; font-size: 11.5px }
+  .ledger .item-name { min-width: 114px; gap: 5px }
+  .ledger .item-tools { padding-right: 4px }
+  .item-tools .icon { width: 30px }
+}
+@media (max-width: 600px) {
+  .ledger .icon, .group-heading .icon { width: 40px; height: 40px }
+  .ledger-action .text-button { min-height: 40px }
+  .ledger table, .ledger tbody { display: block }
+  .ledger thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+  .ledger tbody tr { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 12px; padding: 12px }
+  .ledger tbody tr + tr { border-top: 1px solid var(--line) }
+  .ledger tr > td, .ledger tr > .item-tools {
+    height: auto;
+    border: 0;
+    padding: 0;
+    white-space: normal;
+    font-size: 12px;
+    color: var(--muted);
+    text-align: left;
+  }
+  .ledger tr > td:first-child { width: 100%; font-size: 13.5px; color: var(--text); font-weight: 550; margin-bottom: 2px }
+  .ledger td.item-tools { width: auto; margin-left: auto }
+  .ledger td::before { content: attr(data-label) }
+  .ledger tr > .line-price { color: var(--text); font-size: 13px; font-weight: 580 }
+  .ledger tr > :first-child { padding-left: 0 }
+  .ledger tr:hover td, .ledger tr:focus-within td { background: transparent }
+}
