@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import { Box, Pencil, Plus, Tag, Trash2 } from 'lucide-react'
 import { money } from '../../shared/format'
-import { warrantyEnd } from '../calendar'
+import { issuedTerms } from './issue'
 import { technicians } from '../demo/catalogs'
 import { itemCatalog } from '../demo/items'
 import { closed } from '../query'
-import { Choice, Editor, type Props } from './Editor'
-import { priceText, readMoney, value } from './editor'
+import { Choice, Editor, type Props } from './OrderEditor'
+import { priceText, readMoney, value } from './orderEditorUtils'
 import { lineTotal } from './finance'
 import type { Item } from './types'
 
@@ -17,7 +17,7 @@ function ItemEditor({ order, send, item, onClose }: Props & { item: Item | null;
     action={item ? 'Сохранить' : 'Добавить'} save={form => send({ type: 'item', item: {
       ...chosen, id: item?.id ?? 0, quantity: Number(value(form, 'quantity')),
       price: readMoney(value(form, 'price')), discount: readMoney(value(form, 'discount') || '0'),
-      months: Number(value(form, 'months')), employee: value(form, 'employee'),
+      months: item && issuedTerms(order, item.id) ? item.months : Number(value(form, 'months')), employee: value(form, 'employee'),
     } })}>
     {item ? <h3 className="full">{item.name}</h3> :
       <label className="full">Товар или услуга
@@ -31,7 +31,7 @@ function ItemEditor({ order, send, item, onClose }: Props & { item: Item | null;
       value={item?.employee ?? order.technician} />
     <label>Количество, шт.<input type="number" name="quantity" required min={1} max={9999} defaultValue={item?.quantity ?? 1} /></label>
     <label>Гарантия, мес.<input key={'w' + selection} type="number" name="months" required min={0} max={120}
-      defaultValue={chosen.months} /></label>
+      readOnly={!!item && !!issuedTerms(order, item.id)} defaultValue={chosen.months} /></label>
     <label>Цена, BYN<input key={selection} name="price" inputMode="decimal" required defaultValue={priceText(chosen.price)} /></label>
     <label>Скидка за позицию, BYN<input name="discount" inputMode="decimal" defaultValue={priceText(item?.discount ?? 0)} /></label>
     <p className="full">Демо · Товар не списывается со склада. Гарантия отсчитывается от даты выдачи.</p>
@@ -53,13 +53,14 @@ export function OrderItems({ order, send }: Props) {
         </tr></thead>
         <tbody>
           {order.items.map(item => {
+            const until = issuedTerms(order, item.id)?.until
             const Icon = item.type === 'Работа' ? Tag : Box
             return <tr key={item.id}>
               <td><span className="item-name"><Icon aria-label={item.type} />{item.name}</span></td>
               <td>{item.employee || '—'}</td>
               <td>{item.quantity} шт.</td>
               <td data-label="Гарантия · ">{item.months ? item.months + ' мес.' : '—'}
-                {order.closedAt && item.months > 0 && <small>до {warrantyEnd(order.closedAt, item.months)}</small>}
+                {until && <small>до {until}</small>}
               </td>
               <td data-label="Цена · ">{money(item.price)}</td><td data-label="Скидка · ">{money(item.discount)}</td>
               <td className="line-price" data-label="Итого, BYN · "><b>{money(lineTotal(item))}</b></td>

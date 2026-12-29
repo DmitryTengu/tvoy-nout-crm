@@ -1,5 +1,5 @@
 import type { OrderCommand, OrderDetailsData } from './details/types.ts'
-import type { Branch } from '../branches/branches.ts'
+import { branches, type Branch } from '../branches/branches.ts'
 import type { clientTypes, documents, orderTypes, paymentMethods } from './demo/catalogs.ts'
 
 export const statusColors = {
@@ -18,9 +18,6 @@ export const statusColors = {
 
 export type Status = keyof typeof statusColors
 export const statuses = Object.keys(statusColors) as Status[]
-export const repairs = ['Не определён', 'Модульный', 'Компонентный'] as const
-export type Repair = typeof repairs[number]
-
 export interface Contact {
   clientType: typeof clientTypes[number]
   client: string
@@ -53,21 +50,18 @@ export interface Intake extends Contact, Equipment {
   payment: typeof paymentMethods[number] | ''
   manager: string
   technician: string
-  customDeadline: number | null
-  reason: string
   issue: string
   appearance: string
   accessories: string
   estimate: number | null
   notes: string
   message: string
-  repair: Repair
-  master: string
-  task: string
-  transfer: string
   prints: (typeof documents[number])[]
   attachments: File[]
 }
+
+export const locations = [...branches, 'У мастера', 'У клиента'] as const
+export type Location = typeof locations[number]
 
 export interface Order extends Intake, OrderDetailsData {
   id: number
@@ -79,8 +73,7 @@ export interface Order extends Intake, OrderDetailsData {
   history: { at: number; by: string; from: number; to: number; reason: string }[]
   status: Status
   total: number
-  location: string
-  withMaster: boolean
+  location: Location
   debt: number
   cost: number
   margin: number

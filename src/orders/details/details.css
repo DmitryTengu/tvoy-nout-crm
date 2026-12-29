@@ -120,11 +120,43 @@ dialog.order-details {
 .finance-view dl div:last-child dt { color: var(--text) }
 .finance-view dd { font-variant-numeric: tabular-nums }
 .finance-view > p { align-self: end; padding-bottom: 10px }
-.component-view .info-block { margin-top: 28px }
-.component-view .where { color: var(--primary); font-weight: 570; font-size: 14px }
-.move-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 }
-.move-actions .control[aria-pressed=true] { color: var(--hover); border-color: var(--primary); background: var(--active); opacity: 1 }
-.move-actions button[aria-pressed=true] svg { color: inherit }
+.cost-warning { padding: 8px 10px; margin-block: 10px; background: var(--soft); border-left: 3px solid #d59a13 }
+.order-editor label small { color: var(--muted); font-weight: 400; font-size: 12px }
+.order-editor .form-grid { align-items: start }
+.deadline-control { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: end }
+.deadline-control label { flex: 1 1 230px; min-width: 0 }
+.deadline-picker { position: relative; min-width: 0 }
+.deadline-picker > span {
+  position: absolute;
+  inset: 1px;
+  pointer-events: none;
+  padding: 0 10px;
+  border-radius: var(--radius);
+  background: var(--bg);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 14px;
+  font-weight: 420;
+}
+.deadline-picker:focus-within > span { display: none }
+.deadline-control .text-button { font-size: 13px; min-height: 39px }
+.deadline-control svg { width: 15px; height: 15px }
+@supports (appearance: base-select) {
+  .order-editor select:is([name=master], [name=location]),
+  .order-editor select:is([name=master], [name=location])::picker(select) { appearance: base-select }
+  .order-editor select::picker(select) {
+    color: var(--text);
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 4px;
+    box-shadow: var(--shadow);
+  }
+  .order-editor option { padding: 9px; border-radius: 4px; cursor: pointer }
+  .order-editor option:hover { background: var(--neutral) }
+  .order-editor option:checked { color: var(--hover); background: var(--active) }
+}
 @media (max-width: 1260px) {
   .ledger :is(th,td) { padding-inline: 8px }
   .order-heading { gap: 12px }
@@ -163,7 +195,6 @@ dialog.order-details {
   .order-body { gap: 20px; padding-top: 14px }
   .info-columns, .finance-view { grid-template-columns: minmax(0,1fr); gap: 20px }
   .order-body dl div { font-size: 13px }
-  .move-actions { display: grid }
   .order-editor .form-grid { grid-template-columns: minmax(0,1fr) }
   .order-editor .form-grid input { max-width: 100% }
   .totals { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 8px 12px 12px }
@@ -178,7 +209,7 @@ dialog.order-details {
 }
 @media (max-width: 600px) {
   .ledger .icon, .group-heading .icon { width: 40px; height: 40px }
-  .ledger-action .text-button, .move-actions .control { min-height: 40px }
+  .ledger-action .text-button { min-height: 40px }
   .ledger table, .ledger tbody { display: block }
   .ledger thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
   .ledger tbody tr { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 12px; padding: 12px }

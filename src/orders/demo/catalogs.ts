@@ -22,7 +22,6 @@ export const appearance = [
   'Отсутствуют винты', 'Следы вскрытия', 'Следы залития',
 ]
 export const referrals = ['Поиск в интернете', 'По рекомендации', 'Карты', 'Социальные сети', 'Вывеска', 'Повторное обращение']
-export const masters = ['Мастер 1', 'Мастер 2', 'Мастер 3']
 export const technicians = ['Павел В.', 'Роман Д.', 'Никита Л.', 'Артём Б.']
 export const managers = [currentUser, 'Дарья К.', 'Ирина С.']
 export const paymentMethods = ['Наличные', 'Банковская карта', 'Банковский перевод'] as const

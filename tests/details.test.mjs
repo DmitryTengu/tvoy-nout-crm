@@ -64,46 +64,44 @@ test('Предоплата учитывается ровно один раз, с
   assert.equal(removed.debt, 0)
 })
 
-const component = {
-  master: 'Мастер 1', task: 'Диагностика', transfer: 'Плата', partOnly: true, sentAt: null, returnedAt: null,
-  preliminary: 7000, finalCost: null, masterDiagnosis: '', result: '', masterWarranty: '', masterComment: '',
-}
+const assign = (order, masterCost) => step(order, {
+  type: 'additional', data: { ...order, master: 'm1', masterCost },
+})
 
 test('В себестоимость и маржу входят все детали и только итоговая сумма мастера один раз', () => {
-  const preliminary = step(withParts, { type: 'component', data: component })
+  const preliminary = assign(withParts, null)
   assert.equal(preliminary.cost, 6600)
-  const result = step(preliminary, { type: 'component', data: { ...component, finalCost: 3001 } })
+  const result = assign(preliminary, 3001)
   assert.deepEqual(finance(result), {
     services: 5002, products: 10002, discounts: 504, parts: 6600, master: 3001, total: 14500,
     cost: 9601, paid: 1001, margin: 4899, debt: 13499, credit: 0,
   })
-  const corrected = step(result, { type: 'component', data: { ...component, finalCost: 9000 } })
+  const corrected = assign(result, 9000)
   assert.equal(corrected.margin, -1100)
   assert.equal(corrected.debt, 13499)
 })
 
-test('Передача компонента изменяет место и вкладку «У мастера», сохраняя статус и срок', () => {
-  assert.throws(() => step(intake, { type: 'move', step: 'Получено мастером' }))
-  const repair = step(withWork, { type: 'component', data: component })
-  const sent = step(repair, { type: 'move', step: 'Передано курьеру' })
-  const received = step(sent, { type: 'move', step: 'Получено мастером' })
-  assert.match(received.location, /Плата.*мастера.*Пушкинская|Плата.*мастера.*Михалова/)
-  assert.equal(inTab(received, 'У мастера', now), true)
-  assert.equal(received.status, repair.status)
-  assert.equal(received.deadline, repair.deadline)
-  assert.equal(step(received, { type: 'move', step: 'Получено мастером' }), received)
-  const back = step(received, { type: 'move', step: 'Возвращается от мастера' })
-  const returned = step(back, { type: 'move', step: 'Получено в сервисе' })
-  assert.equal(returned.withMaster, false)
-  assert.equal(returned.location, repair.branch)
-  assert.ok(returned.returnedAt > returned.sentAt)
-  assert.equal(timeline(returned).filter(e => e.kind === 'move').length, 4)
+test('Местонахождение меняет выборку, не меняет филиал, статус, цену и срок', () => {
+  const assigned = assign(withWork, 2000)
+  assert.equal(inTab(assigned, 'У мастера', now), false)
+  const move = (order, location) => step(order, { type: 'additional', data: { ...order, location } })
+  let current = assigned
+  for (const location of ['Пушкинская', 'У мастера', 'У клиента', 'Михалова']) {
+    current = move(current, location)
+    assert.equal(current.location, location)
+    assert.equal(inTab(current, 'У мастера', now), location === 'У мастера')
+    for (const key of ['status', 'deadline', 'total', 'branch', 'masterCost', 'margin']) {
+      assert.equal(current[key], assigned[key])
+    }
+  }
+  assert.equal(timeline(current).filter(e => e.kind === 'move').length, 4)
+  assert.throws(() => move(current, 'Неизвестно'))
 })
 
 test('История содержит автора, дату и события в обратном порядке без дублирования предоплаты', () => {
   const deadline = withWork.deadline + 86400000
   const extra = step(withWork, { type: 'additional', data: {
-    branch: withWork.branch, location: withWork.location, kind: withWork.kind, repair: withWork.repair,
+    branch: withWork.branch, location: withWork.location, kind: withWork.kind, master: null, masterCost: null,
     manager: 'Демо 2', technician: 'Демо 3', deadline,
   } })
   const paid = step(extra, { type: 'pay', amount: 11, method: 'Наличные' })
@@ -123,14 +121,14 @@ test('История содержит автора, дату и события �
   assert.throws(() => step(comment, { type: 'comment', text: '  ' }))
 })
 
-test('Выданный заказ защищён в источнике. Допустим только новый подписанный комментарий', async () => {
+test('Выданный заказ защищён в источнике. Без открытия доступен только новый подписанный комментарий', async () => {
   const source = createDemoSource(now)
   const order = await source.create(data)
   await source.apply(order.id, { type: 'item', item })
   const locked = await source.changeStatus(order.id, 'Выдан')
   assert.ok(locked.closedAt)
   for (const command of [{ type: 'remove', id: 1 }, { type: 'item', item }, { type: 'pay', amount: 1, method: 'Наличные' },
-    { type: 'files', files: [] }, { type: 'move', step: 'Передано курьеру' }, { type: 'component', data: component }]) {
+    { type: 'files', files: [] }, { type: 'additional', data: { ...locked, master: 'm1', location: 'У мастера' } }]) {
     await assert.rejects(source.apply(order.id, command), /Выданный заказ/)
   }
   await assert.rejects(source.changeStatus(order.id, 'Новый'), /Выданный заказ/)

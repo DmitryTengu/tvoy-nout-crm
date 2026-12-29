@@ -1,6 +1,8 @@
 import { ArrowDown, ArrowUp, Clock3 } from 'lucide-react'
 import { useRef, type ReactNode } from 'react'
 import { date, time, money } from '../../shared/format'
+import { masterName } from '../demo/masters'
+import { pendingCost } from '../details/finance'
 import { remaining, exact } from '../deadline'
 import type { Order, Status } from '../model'
 import { fields, isMoney, minWidth, maxWidth, type Field, type Column, type Sort } from './columns'
@@ -57,16 +59,21 @@ function cell(order: Order, key: Field, props: Props): ReactNode {
       return <Deadline order={order} now={props.now} />
     case 'location':
       return <span className="clip" title={order.location}>
-        <span className="location" data-color={order.withMaster ? 'purple' : undefined}>
+        <span className="location" data-color={order.location === 'У мастера' ? 'purple' : undefined}>
           {order.location}
         </span>
       </span>
+    case 'master':
+      return order.master ? masterName(order.master) : '—'
     case 'manager':
     case 'technician':
       return <Employee name={order[key]} />
-    case 'total':
     case 'cost':
     case 'margin':
+      return pendingCost(order) ? <span title="Предварительно · стоимость мастера неизвестна">
+        ≈ {money(order[key])}<small>Предварительно</small>
+      </span> : money(order[key])
+    case 'total':
     case 'debt':
       return <span title={money(order[key])}>{money(order[key])}</span>
     default:

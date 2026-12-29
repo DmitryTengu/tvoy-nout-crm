@@ -10,9 +10,8 @@ export function initialDetails(created: number, manager: string, technician: str
   ]
   if (technician) activity.unshift({ at: created, by: acceptedBy, text: 'Назначен исполнитель · ' + technician })
   return {
-    acceptedBy, items: [], payments: [], activity, pinnedCommentId: null, diagnosis: '', closedAt: null, movement: null,
-    sentAt: null, returnedAt: null, partOnly: false, masterDiagnosis: '', agreedPrice: null, preliminary: null, finalCost: null,
-    result: '', masterWarranty: '', masterComment: '',
+    acceptedBy, items: [], payments: [], activity, pinnedCommentId: null, diagnosis: '', closedAt: null, issues: [],
+    master: null, masterCost: null,
   }
 }
 

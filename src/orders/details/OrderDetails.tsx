@@ -7,17 +7,16 @@ import { OrderPayments } from './OrderPayments'
 import { OrderDeviceInfo } from './OrderDeviceInfo'
 import { OrderClientInfo } from './OrderClientInfo'
 import { OrderAdditionalInfo } from './OrderAdditionalInfo'
-import { ComponentRepair } from './ComponentRepair'
 import { OrderFinance } from './OrderFinance'
 import { useMobile } from '../../shared/useMobile'
 import type { HistoryFilter } from './history'
 import { OrderSummary } from './OrderSummary'
-import type { Props } from './Editor'
+import type { Props } from './OrderEditor'
 import type { Dispatch } from './types'
 import './details.css'
 
-const tabs = ['Общая информация', 'Компонентный ремонт', 'Финансы'] as const
-const shortTabs = ['Основное', 'Ремонт', 'Финансы']
+const tabs = ['Общая информация', 'Финансы'] as const
+const shortTabs = ['Основное', 'Финансы']
 type Tab = typeof tabs[number]
 
 export function OrderDetails({ order, send, close, canViewFinance, notice, now }: Props & {
@@ -86,7 +85,6 @@ export function OrderDetails({ order, send, close, canViewFinance, notice, now }
           </div>
         </div>
       </>}
-      {tab === 'Компонентный ремонт' && <ComponentRepair {...props} now={now} run={run} />}
       {tab === 'Финансы' && canViewFinance && <OrderFinance order={order} />}
     </div>
     {error ? <div className="toast" role="alert">{error}<button onClick={() => setError('')} aria-label="Скрыть ошибку"><X /></button></div>
