@@ -2,12 +2,12 @@ import { useState } from 'react'
 import { Eye, Printer } from 'lucide-react'
 import { Dialog } from '../../shared/Dialog'
 import { documents } from '../demo/catalogs'
-import type { Intake } from '../model'
+import type { Intake, Order } from '../model'
 import type { FormFields } from './Fields'
 
 type Preview = Pick<Intake, 'prints' | 'branch' | 'device' | 'brand' | 'model' | 'issue' | 'accessories' | 'client' | 'serial'>
 export function PrintPreview({ data, onClose }: {
-  data: Omit<Preview, 'branch'> & { branch: string; id?: number }
+  data: Omit<Preview, 'branch'> & { branch: string; id?: number; items?: Order['items'] }
   onClose: () => void
 }) {
   return <Dialog title="Предпросмотр" onClose={onClose}>
@@ -24,7 +24,10 @@ export function PrintPreview({ data, onClose }: {
           {title === documents[0] ? <>
             <div><dt>Неисправность</dt><dd>{data.issue || '—'}</dd></div>
             <div><dt>Комплектация</dt><dd>{data.accessories || '—'}</dd></div>
-          </> : <div><dt>Работы</dt><dd>Не указаны</dd></div>}
+          </> : <div>
+            <dt>{data.items ? 'Товары и услуги' : 'Работы'}</dt>
+            <dd>{data.items?.map(item => item.name + ' × ' + item.quantity).join(', ') || 'Не указаны'}</dd>
+          </div>}
         </dl>
       </section>)}
     </div>

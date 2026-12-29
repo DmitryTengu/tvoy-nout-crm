@@ -18,7 +18,6 @@ export const fields = {
   accessories: ['Комплектация', 178],
   branch: ['Филиал', 149],
   location: ['Местонахождение', 264],
-  repair: ['Тип ремонта', 170],
   master: ['Внешний мастер', 160],
   debt: ['Задолженность', 155],
   cost: ['Себестоимость', 148],
@@ -41,10 +40,13 @@ export const pageSizes = [10, 20, 50, 100]
 
 // Восстанавливаем только разрешённые поля, без произвольного содержимого из хранилища.
 export function readColumns(value: unknown): Column[] {
-  if (!Array.isArray(value) || value.length !== keys.length) return defaults
+  if (!Array.isArray(value)) return defaults
+  // В v0.3.1 сохранялся ещё и тип ремонта. Остальные настройки оставляем на своих местах.
+  const columns = value.filter(item => item?.key !== 'repair')
+  if (columns.length !== keys.length) return defaults
   const result: Column[] = []
   const remaining = new Set(keys)
-  for (const item of value) {
+  for (const item of columns) {
     if (!item || !remaining.delete(item.key) || typeof item.visible !== 'boolean'
       || !Number.isInteger(item.width) || item.width < minWidth(item.key) || item.width > maxWidth) return defaults
     result.push({ key: item.key, width: item.width, visible: item.visible })

@@ -1,24 +1,22 @@
-import { allBranches, branches, type BranchFilter } from '../../branches/branches.ts'
-import { currentUser } from '../../app/user.ts'
-import { minskInstant } from '../calendar.ts'
+import { allBranches, branches, type Branch, type BranchFilter } from '../../branches/branches.ts'
+import { currentUser, workBranch } from '../../app/user.ts'
 import { emptyContact, emptyDevice } from '../demo/clients.ts'
 import { documents, paymentMethods } from '../demo/catalogs.ts'
 import type { Intake } from '../model.ts'
 
-export interface Draft extends Omit<Intake, 'branch' | 'advance' | 'estimate' | 'customDeadline'> {
+export interface Draft extends Omit<Intake, 'branch' | 'advance' | 'estimate'> {
   branch: Intake['branch'] | ''
   advance: string
   estimate: string
-  deadline: string | null
 }
 
-export function initialDraft(branch: BranchFilter): Draft {
+export function initialDraft(branch: BranchFilter, workplace: Branch | null = workBranch): Draft {
   return {
-    ...emptyContact, ...emptyDevice, branch: branch === allBranches ? '' : branch,
+    ...emptyContact, ...emptyDevice, branch: branch === allBranches ? workplace ?? '' : branch,
     clientId: null, previousId: null, kind: 'Платный', originalId: null,
-    advance: '', payment: '', manager: currentUser, technician: '', deadline: null, reason: '',
+    advance: '0', payment: '', manager: currentUser, technician: '',
     issue: '', appearance: '', accessories: '', estimate: '', notes: '', message: '',
-    repair: 'Не определён', master: '', task: '', transfer: '', prints: [documents[0]], attachments: [],
+    prints: [documents[0]], attachments: [],
   }
 }
 
@@ -59,20 +57,17 @@ export function validate(data: Draft): Errors {
   if (Number(kopecks(data.advance)) > 0 && (!data.payment || !paymentMethods.includes(data.payment))) {
     errors.payment = 'Выберите способ предоплаты'
   }
-  if (data.deadline !== null && !Number.isFinite(minskInstant(data.deadline))) errors.deadline = 'Проверьте дату и время'
   return errors
 }
 
 export function toIntake(data: Draft): Intake {
-  const { branch, deadline, ...rest } = data
+  const { branch, ...rest } = data
   if (!branch || Object.keys(validate(data)).length) throw new Error('Проверьте данные заказа')
   const advance = kopecks(data.advance) ?? 0
   return {
     ...rest, branch, advance, payment: advance ? data.payment : '', estimate: kopecks(data.estimate),
     client: data.client.trim(), device: data.device.trim(), issue: data.issue.trim(), accessories: data.accessories.trim(),
-    customDeadline: deadline ? minskInstant(deadline) : null, reason: deadline ? data.reason.trim() : '',
     originalId: data.kind === 'Гарантийный' ? data.originalId : null,
     ...(data.clientType === 'Физическое лицо' && { unp: '', contact: '', legalAddress: '', requisites: '' }),
-    ...(data.repair !== 'Компонентный' && { master: '', task: '', transfer: '' }),
   }
 }

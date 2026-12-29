@@ -1,9 +1,9 @@
+import { demoDetails } from './details.ts'
 import { branches } from '../../branches/branches.ts'
 import type { Order, Status } from '../model.ts'
 import { standardDeadline } from '../calendar.ts'
 import { demoClient } from './clients.ts'
-import { deadlines } from './create.ts'
-import { masters, technicians, documents } from './catalogs.ts'
+import { technicians, documents } from './catalogs.ts'
 
 const devices = [
   ['Ноутбук', 'Lenovo', 'IdeaPad 5', 'Не включается после зарядки'],
@@ -39,30 +39,29 @@ export function fixtures(now: number): Order[] {
     const status = i === 24 || i === 30 ? 'Выдан' : stages[i % stages.length]
     const issued = status === 'Выдан'
     const external = ['В ремонте', 'Ожидает согласования', 'Проверка'].includes(status) && i % 3 !== 0
-    const master = external ? masters[i % masters.length] : ''
-    const sent = external && status !== 'Проверка'
-    const withMaster = sent && i % 2 === 0
-    const atMaster = i % 4 === 2 ? 'Плата у внешнего мастера, корпус — ' + branch : 'У внешнего мастера'
-    const location = withMaster ? atMaster : sent ? 'Передано курьеру' : issued ? 'У клиента' : branch
+    const master = external ? (device === 'Ноутбук' ? 'm1' : 'm2') : null
+    const location = issued ? 'У клиента' : external && status !== 'Проверка' && i % 2 === 0 ? 'У мастера' : branch
     const created = now - (8 + 31 * (i % 6)) * 60000 - Math.floor(i / 6) * 24 * hour
     const updated = status === 'Новый' ? created : Math.max(created, now - (8 + 21 * (i % 14) + 2 * i) * 60000)
-    const customDeadline = i === 36 || i === 51 ? standardDeadline(created + 3 * 24 * hour, branch) : null
-    const reason = customDeadline ? 'Согласовано продление' : ''
+    const from = standardDeadline(created, branch)
+    const deadline = i === 36 || i === 51 ? standardDeadline(created + 3 * 24 * hour, branch) : from
+    const manager = managers[i % managers.length]
+    const history = deadline === from ? [] : [
+      { at: updated, by: manager, from, to: deadline, reason: 'Согласовано продление' },
+    ]
     const total = ['Отказ от ремонта', 'Без ремонта'].includes(status) ? 0 : amounts[i % amounts.length]
-    const cost = Math.round(total * (external ? 60 : 35) / 100)
-    return {
-      id, created, updated, customDeadline, reason, ...deadlines(created, { branch, customDeadline, reason }),
-      branch, status, device, brand, model, issue, master, location, withMaster,
+    return demoDetails({
+      id, created, updated, deadline, history,
+      branch, status, device, brand, model, issue, master, location,
       ...demoClient(i), deviceId, kind: warranty ? 'Гарантийный' : 'Платный', originalId, previousId: originalId,
       advance: issued ? 0 : Math.min(total, i % 3 * 1500), payment: !issued && total && i % 3 ? 'Наличные' : '',
-      notes: '', message: '', estimate: total || null, task: '', transfer: '', prints: [documents[0]], attachments: [],
-      repair: external ? 'Компонентный' : status === 'Новый' ? 'Не определён' : 'Модульный',
-      manager: managers[i % managers.length],
+      notes: '', message: '', estimate: total || null, prints: [documents[0]], attachments: [],
+      manager,
       technician: status === 'Новый' ? '' : technicians[i % technicians.length],
       appearance: ['Без повреждений', 'Царапины на корпусе', 'Следы использования'][i % 3],
       serial: device === 'Смартфон' ? '00000000000' + deviceId : 'DEMO-' + deviceId,
       accessories: i % 2 ? 'Без аксессуаров' : 'Кабель питания',
-      total, cost, margin: total - cost, debt: issued ? 0 : Math.max(0, total - i % 3 * 1500),
-    }
+      total,
+    })
   })
 }

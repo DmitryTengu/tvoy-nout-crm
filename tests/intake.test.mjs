@@ -49,10 +49,10 @@ test('Сроки сегодня, завтра и после воскресень
   assert.ok(sorted.every((o, i) => !i || sorted[i-1].deadline <= o.deadline))
 })
 
-test('Просрочка строго после 20:00, без остановки у мастера, курьера и в ожидании', () => {
+test('Просрочка строго после 20:00, без остановки у мастера и в ожидании', () => {
   const deadline = minskInstant('2026-12-28T20:00')
   for (const status of ['Ожидает запчасть', 'Ожидает согласования', 'В ремонте']) {
-    for (const location of ['Передано курьеру', 'У внешнего мастера']) {
+    for (const location of [...branches, 'У мастера']) {
       const row = { ...orders[0], deadline, status, location }
       assert.equal(inTab(row, 'Просрочены', deadline), false)
       assert.equal(inTab(row, 'Просрочены', deadline + 1), true)
@@ -70,28 +70,42 @@ test('Ручной срок и причина отражаются в истор
   const auto = await demo.create(toIntake(draft))
   assert.equal(auto.deadline, standardDeadline(auto.created, draft.branch))
   assert.deepEqual(auto.history, [])
-  const deadline = '2030-01-08T17:45'
+  const deadline = minskInstant('2030-01-08T17:45')
   for (const reason of ['', 'По согласованию']) {
-    const o = await demo.create(toIntake({ ...draft, deadline, reason }))
-    assert.equal(o.deadline, minskInstant(deadline))
-    assert.deepEqual(o.history, [{ at: o.created, from: standardDeadline(o.created, o.branch),
-      to: o.deadline, reason, by: 'Алексей Миронов' }])
+    const o = await demo.apply(auto.id, { type: 'additional', data: { ...auto, deadline, reason } })
+    assert.equal(o.deadline, deadline)
+    assert.deepEqual(o.history[0], { at: o.updated, from: auto.deadline, to: deadline, reason, by: 'Алексей Миронов' })
+    const reset = await demo.apply(auto.id, { type: 'additional', data: auto })
+    assert.equal(reset.deadline, auto.deadline)
+    assert.equal(reset.history[0].from, deadline)
+    assert.equal(reset.history[0].to, auto.deadline)
   }
-  for (const o of orders) assert.equal(o.deadline, o.customDeadline ?? standardDeadline(o.created, o.branch))
+  await assert.rejects(demo.apply(auto.id, { type: 'additional', data: { ...auto, deadline: NaN } }))
+  for (const o of orders) assert.equal(o.deadline, o.history[0]?.to ?? standardDeadline(o.created, o.branch))
+})
+
+test('Приёмка подставляет рабочий филиал только в режиме всех филиалов', () => {
+  assert.equal(initialDraft(branches[0], branches[1]).branch, branches[0])
+  assert.equal(initialDraft(allBranches, branches[1]).branch, branches[1])
+  const intake = toIntake(draft)
+  assert.equal(intake.advance, 0)
+  assert.equal(intake.technician, '')
+  assert.equal(intake.manager, 'Алексей Миронов')
+  for (const key of ['repair', 'master', 'task', 'transfer', 'deadline', 'reason']) assert.ok(!(key in intake))
 })
 
 test('Обязательные поля, филиал, почта, маска и скрытые значения', () => {
-  assert.deepEqual(Object.keys(validate(initialDraft(allBranches))).sort(),
+  assert.deepEqual(Object.keys(validate(initialDraft(allBranches, null))).sort(),
     ['accessories', 'branch', 'client', 'device', 'issue', 'phone'])
   assert.deepEqual(validate(draft), {})
-  for (const key of ['client', 'phone', 'device', 'issue', 'accessories', 'email', 'deadline', 'extraPhone']) {
+  for (const key of ['client', 'phone', 'device', 'issue', 'accessories', 'email', 'extraPhone']) {
     assert.ok(validate({ ...draft, [key]: ' ' })[key])
   }
   for (const phone of ['+375000001587', '80000001587', '00 000-15-87']) {
     assert.equal(maskPhone(phone), '+375 (00) 000-15-87')
   }
-  const clean = toIntake({ ...draft, master: 'Мастер 1', contact: 'Демо', originalId: 1587 })
-  assert.equal(clean.master, '')
+  const clean = toIntake({ ...draft, contact: 'Демо', originalId: 1587 })
+  assert.ok(!('master' in clean))
   assert.equal(clean.contact, '')
   assert.equal(clean.originalId, null)
   assert.throws(() => toIntake({ ...draft, branch: '' }))
@@ -146,15 +160,14 @@ test('Один запрос создаёт один заказ. По совпа�
   await assert.rejects(demo.create({ ...data, previousId: a.id, clientId: orders[0].clientId }))
 })
 
-test('Новые вкладки отделяют передачу платы от назначения мастера и ожидания запчасти', async () => {
+test('Вкладки различают фактическое место, назначение мастера и ожидание запчасти', async () => {
   const demo = createDemoSource(now)
-  const order = await demo.create(toIntake({ ...draft, repair: 'Компонентный', master: 'Мастер 2' }))
+  const order = await demo.create(toIntake(draft))
   assert.equal(inTab(order, 'У мастера', now), false)
-  assert.ok(inTab(orders.find(o => o.location === 'У внешнего мастера'), 'У мастера', now))
-  const split = orders.find(o => o.location.includes('Плата у внешнего мастера'))
-  assert.equal(inTab(split, 'У мастера', now), true)
-  const changed = await demo.changeStatus(split.id, 'Ожидает запчасть')
+  const away = orders.find(o => o.location === 'У мастера')
+  assert.ok(inTab(away, 'У мастера', now))
+  const changed = await demo.changeStatus(away.id, 'Ожидает запчасть')
   assert.equal(inTab(changed, 'Ожидают запчасти', now), true)
   assert.equal(inTab(changed, 'У мастера', now), true)
-  assert.equal(inTab(orders.find(o => o.location === 'Передано курьеру'), 'У мастера', now), false)
+  assert.equal(inTab(orders.find(o => o.master && o.location === o.branch), 'У мастера', now), false)
 })
