@@ -15,3 +15,4 @@ jobs:
       - run: node scripts/check.mjs
       - run: docker run --rm -v "$PWD:/repo:ro" zricethezav/gitleaks:v8.24.3 git --redact /repo
       - run: npm ci && npm test && npm run build && npm run lint
+      - run: npm ci --prefix server --ignore-scripts && npm run build --prefix server && npm test --prefix server && npm run lint --prefix server

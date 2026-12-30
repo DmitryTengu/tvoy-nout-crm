@@ -5,17 +5,19 @@ import { locations, statuses, type Order } from '../model.ts'
 import { activeStatuses, closed } from '../query.ts'
 import { amount, checkPayment, finance, lineTotal, recalculate } from './finance.ts'
 import { orderTypes } from '../demo/catalogs.ts'
+import type { masters } from '../demo/masters.ts'
 import { masterChange } from './master.ts'
 import { issueOrder, issuedTerms, nextItemId } from './issue.ts'
 import type { EventDetails, OrderCommand } from './types.ts'
 
-export function applyCommand(order: Order, command: OrderCommand, at: number): Order {
+export function applyCommand(order: Order, command: OrderCommand, at: number,
+  actor = currentUser, directory?: typeof masters, reopen = canReopenOrders): Order {
   if (closed(order) && command.type !== 'comment' && command.type !== 'reopen') {
     throw new Error('Выданный заказ доступен только для просмотра и комментариев. Откройте его повторно для изменений.')
   }
   let updated = { ...order, updated: at }
   const record = (text: string, details: EventDetails & { status?: Order['status'] } = {}) => {
-    updated.activity = [{ text, at, by: currentUser, ...details }, ...updated.activity]
+    updated.activity = [{ text, at, by: actor, ...details }, ...updated.activity]
   }
 
   function locate(location: Order['location']) {
@@ -26,7 +28,7 @@ export function applyCommand(order: Order, command: OrderCommand, at: number): O
 
   switch (command.type) {
     case 'reopen': {
-      if (!canReopenOrders || !closed(order)) throw new Error('Повторное открытие недоступно')
+      if (!reopen || !closed(order)) throw new Error('Повторное открытие недоступно')
       if (!activeStatuses.includes(command.status)) throw new Error('Выберите активный статус')
       updated.status = command.status
       updated.closedAt = null
@@ -41,7 +43,7 @@ export function applyCommand(order: Order, command: OrderCommand, at: number): O
       updated.status = command.status
       if (command.status === 'Выдан') {
         updated.closedAt = at
-        updated.issues = [...order.issues, issueOrder(order, at, currentUser)]
+        updated.issues = [...order.issues, issueOrder(order, at, actor)]
         locate('У клиента')
       }
       record('Изменён статус', { status: command.status })
@@ -92,7 +94,7 @@ export function applyCommand(order: Order, command: OrderCommand, at: number): O
     case 'pay':
       checkPayment(command.amount, command.method)
       if (command.amount > finance(order).debt) throw new Error('Сумма превышает остаток к оплате')
-      updated.payments = [{ amount: command.amount, method: command.method, by: currentUser, at }, ...order.payments]
+      updated.payments = [{ amount: command.amount, method: command.method, by: actor, at }, ...order.payments]
       break
     case 'contact':
       if (!command.data.client.trim() || !command.data.phone) throw new Error('Заполните имя и телефон')
@@ -112,7 +114,7 @@ export function applyCommand(order: Order, command: OrderCommand, at: number): O
       if (!locations.includes(data.location) || !orderTypes.includes(data.kind)) {
         throw new Error('Проверьте местонахождение и тип заказа')
       }
-      const change = masterChange(order, data)
+      const change = masterChange(order, data, directory)
       if (change) record(change.text, change)
       locate(data.location)
       const { kind, branch, manager, technician, deadline, master, masterCost } = data
@@ -121,7 +123,7 @@ export function applyCommand(order: Order, command: OrderCommand, at: number): O
       if (order.manager !== data.manager) record('Назначен менеджер · ' + data.manager)
       if (order.technician !== data.technician) record(data.technician ? 'Назначен исполнитель · ' + data.technician : 'Исполнитель снят')
       if (order.deadline !== data.deadline) {
-        updated.history = [{ at, by: currentUser, from: order.deadline, to: data.deadline, reason: data.reason?.trim() ?? '' }, ...order.history]
+        updated.history = [{ at, by: actor, from: order.deadline, to: data.deadline, reason: data.reason?.trim() ?? '' }, ...order.history]
       }
       if (order.branch !== data.branch) record('Изменён филиал · ' + data.branch)
       if (order.kind !== data.kind) record('Тип заказа · ' + data.kind)

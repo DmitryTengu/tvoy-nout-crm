@@ -14,6 +14,7 @@ export interface Origin {
   batch?: string
 }
 export interface Client extends Contact {
+  version?: number
   clientId: number
   created: number
   updated: number

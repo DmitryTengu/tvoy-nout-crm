@@ -1,4 +1,5 @@
 import 'reflect-metadata'
+import { RecordsController } from './records.js'
 import { Controller, Get, HttpException, Module, type ArgumentsHost } from '@nestjs/common'
 import { NestFactory } from '@nestjs/core'
 import type { NestExpressApplication } from '@nestjs/platform-express'
@@ -19,12 +20,12 @@ class Health {
   }
 }
 
-@Module({controllers:[Health, AuthController, UsersController, DirectoryController]})
+@Module({controllers:[RecordsController, Health, AuthController, UsersController, DirectoryController]})
 class AppModule {}
 
 async function start() {
   const origin = process.env.APP_ORIGIN
-  if (!origin || (process.env.NODE_ENV === 'production' && !origin.startsWith('https://'))) throw Error()
+  if (!process.env.DATABASE_URL || !origin || (process.env.NODE_ENV === 'production' && !origin.startsWith('https://'))) throw Error()
   const app = await NestFactory.create<NestExpressApplication>(AppModule,{logger:false})
   app.setGlobalPrefix('api')
   app.use(helmet())

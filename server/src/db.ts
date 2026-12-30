@@ -2,7 +2,6 @@ import { Prisma, PrismaClient } from '@prisma/client'
 import { PrismaPg } from '@prisma/adapter-pg'
 
 const connectionString = process.env.DATABASE_URL
-if (!connectionString) throw Error('Укажите DATABASE_URL')
 export const db = new PrismaClient({
   adapter: new PrismaPg({ connectionString, connectionTimeoutMillis: 8000, max: 8 }),
   transactionOptions: { maxWait: 12000, timeout: 20000 },

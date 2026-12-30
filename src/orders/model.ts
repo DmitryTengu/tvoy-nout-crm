@@ -67,6 +67,7 @@ export type Location = typeof locations[number]
 export interface Order extends Intake, OrderDetailsData {
   id: number
   clientId: number
+  version?: number
   deviceId: number
   origin?: Origin
   intakeContact?: Contact

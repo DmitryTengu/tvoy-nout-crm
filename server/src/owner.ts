@@ -4,6 +4,7 @@ import { audit, db } from './db.js'
 import { hashPassword, login, name } from './auth.js'
 
 async function init() {
+  if (!process.env.DATABASE_URL) throw Error()
   const tty = process.stdin.isTTY
   const lines = createInterface({input:process.stdin, terminal:!!tty,
     output:new Writable({write(_chunk,_encoding,done){done()}})})
