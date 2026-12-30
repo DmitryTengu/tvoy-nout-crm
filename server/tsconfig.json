@@ -1,0 +1,9 @@
+{
+  "compilerOptions": {
+    "target":"ES2023", "module":"NodeNext", "rootDir":"..", "outDir":"dist",
+    "strict":true, "skipLibCheck":true, "types":["node"], "jsx":"react-jsx",
+    "experimentalDecorators":true, "emitDecoratorMetadata":true,
+    "rewriteRelativeImportExtensions":true, "noEmitOnError":true
+  },
+  "include":["src/**/*.ts"]
+}

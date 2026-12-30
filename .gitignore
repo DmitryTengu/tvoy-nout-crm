@@ -88,3 +88,11 @@ private-data/
 *.jsonl
 helloclient*.json
 HelloClient*.json
+
+# Локальные данные сервера. SQL в Git только для версионируемых миграций.
+uploads/
+attachments/
+pgdata/
+volumes/
+docker-data/
+!server/prisma/migrations/*/migration.sql

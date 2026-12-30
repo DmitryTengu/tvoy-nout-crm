@@ -1,0 +1,281 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  OWNER
+  STAFF
+}
+
+enum Permission {
+  COST
+  MARGIN
+  REOPEN
+  PAY
+}
+
+model User {
+  id          Int          @id @default(autoincrement())
+  login       String       @unique
+  name        String
+  hash        String
+  role        Role
+  permissions Permission[]
+  blocked     Boolean      @default(false)
+  branches    Access[]
+  sessions    Session[]
+  audit       Audit[]
+  operations  Operation[]
+  payments    Payment[]
+  events      Event[]
+}
+
+model Branch {
+  name   String   @id
+  users  Access[]
+  orders Repair[]
+}
+
+model Access {
+  userId Int
+  branch String
+  user   User   @relation(fields: [userId], references: [id])
+  point  Branch @relation(fields: [branch], references: [name])
+
+  @@id([userId, branch])
+}
+
+model Session {
+  digest  String   @id
+  userId  Int
+  user    User     @relation(fields: [userId], references: [id])
+  expires DateTime @db.Timestamptz(3)
+
+  @@index([userId])
+}
+
+model Client {
+  id          Int      @id @default(autoincrement())
+  version     Int      @default(1)
+  name        String
+  type        String
+  created     DateTime @default(now()) @db.Timestamptz(3)
+  updated     DateTime @default(now()) @db.Timestamptz(3)
+  contact     Contact?
+  phones      Phone[]
+  warning     Warning?
+  devices     Device[]
+  orders      Repair[]
+  source      String?
+  externalKey String?
+  batch       String?
+
+  @@unique([source, externalKey])
+}
+
+model Contact {
+  clientId     Int    @id
+  owner        Client @relation(fields: [clientId], references: [id])
+  email        String
+  referral     String
+  address      String
+  comment      String
+  unp          String
+  contact      String
+  legalAddress String
+  requisites   String
+}
+
+model Phone {
+  clientId Int
+  owner    Client @relation(fields: [clientId], references: [id])
+  position Int
+  value    String
+
+  @@id([clientId, position])
+  @@index([value])
+}
+
+model Warning {
+  clientId Int      @id
+  owner    Client   @relation(fields: [clientId], references: [id])
+  active   Boolean
+  note     String
+  by       String
+  at       DateTime @db.Timestamptz(3)
+}
+
+model Device {
+  id       Int      @id @default(autoincrement())
+  clientId Int
+  client   Client   @relation(fields: [clientId], references: [id])
+  orders   Repair[]
+
+  @@unique([id, clientId])
+}
+
+model ExternalMaster {
+  id        String   @id @default(uuid())
+  name      String
+  specialty String
+  archived  Boolean  @default(false)
+  orders    Repair[]
+}
+
+model Repair {
+  id               String          @id @default(uuid())
+  number           Int             @unique @default(autoincrement())
+  historicalNumber String?
+  source           String?
+  externalKey      String?
+  batch            String?
+  version          Int             @default(1)
+  clientId         Int
+  client           Client          @relation(fields: [clientId], references: [id])
+  deviceId         Int
+  deviceLink       Device          @relation(fields: [deviceId, clientId], references: [id, clientId])
+  branch           String
+  point            Branch          @relation(fields: [branch], references: [name])
+  created          DateTime        @db.Timestamptz(3)
+  updated          DateTime        @db.Timestamptz(3)
+  closedAt         DateTime?       @db.Timestamptz(3)
+  deadline         DateTime        @db.Timestamptz(3)
+  status           String
+  location         String
+  acceptedBy       String
+  manager          String
+  technician       String
+  kind             String
+  previousId       Int?
+  originalId       Int?
+  master           String?
+  specialist       ExternalMaster? @relation(fields: [master], references: [id])
+  masterCost       BigInt?
+  pinnedCommentId  Int?
+  intakeContact    Json
+  prints           String[]
+  device           String
+  brand            String
+  model            String
+  serial           String
+  issue            String
+  diagnosis        String
+  appearance       String
+  accessories      String
+  estimate         BigInt?
+  notes            String
+  message          String
+  items            OrderItem[]
+  events           Event[]
+  payments         Payment[]
+  issues           Issuance[]
+  attachments      Attachment[]
+
+  @@unique([source, externalKey])
+  @@index([branch, created])
+  @@index([clientId, created])
+}
+
+model OrderItem {
+  repairId String
+  repair   Repair @relation(fields: [repairId], references: [id])
+  id       Int
+  type     String
+  name     String
+  employee String
+  quantity Int
+  months   Int
+  price    BigInt
+  discount BigInt
+  unitCost BigInt
+
+  @@id([repairId, id])
+}
+
+model Operation {
+  key         String   @id @db.Uuid
+  userId      Int
+  actor       User     @relation(fields: [userId], references: [id])
+  fingerprint String
+  result      Int
+  payment     Payment?
+}
+
+model Payment {
+  operationId String    @id @db.Uuid
+  operation   Operation @relation(fields: [operationId], references: [key])
+  repairId    String
+  repair      Repair    @relation(fields: [repairId], references: [id])
+  userId      Int
+  actor       User      @relation(fields: [userId], references: [id])
+  advance     Boolean
+  amount      BigInt
+  method      String
+  at          DateTime  @db.Timestamptz(3)
+  by          String
+  source      String?
+  externalKey String?
+  batch       String?
+
+  @@unique([source, externalKey])
+  @@index([repairId, at])
+}
+
+model Issuance {
+  id       Int        @id @default(autoincrement())
+  repairId String
+  repair   Repair     @relation(fields: [repairId], references: [id])
+  at       DateTime   @db.Timestamptz(3)
+  by       String
+  items    Warranty[]
+}
+
+model Warranty {
+  issuanceId Int
+  issuance   Issuance  @relation(fields: [issuanceId], references: [id])
+  id         Int
+  name       String
+  months     Int
+  until      DateTime? @db.Date
+
+  @@id([issuanceId, id])
+}
+
+// Неизменяемая лента статусов, мест, комментариев, сроков и условий мастера.
+model Event {
+  id       Int      @id @default(autoincrement())
+  repairId String
+  repair   Repair   @relation(fields: [repairId], references: [id])
+  userId   Int
+  actor    User     @relation(fields: [userId], references: [id])
+  at       DateTime @db.Timestamptz(3)
+  kind     String
+  data     Json
+
+  @@index([repairId, id])
+}
+
+model Attachment {
+  id         String @id @default(uuid())
+  repairId   String
+  repair     Repair @relation(fields: [repairId], references: [id])
+  storageKey String @unique
+  size       BigInt
+  mime       String
+}
+
+model Audit {
+  id      Int      @id @default(autoincrement())
+  userId  Int
+  actor   User     @relation(fields: [userId], references: [id])
+  at      DateTime @default(now()) @db.Timestamptz(3)
+  action  String
+  target  String
+  details Json
+
+  @@index([target, at])
+}
